@@ -14,8 +14,21 @@ p.on('requestfailed',r=>{if((new URL(r.url()).pathname==='/api/weather'||new URL
 p.on('request',r=>{if((new URL(r.url()).pathname==='/api/weather'||new URL(r.url()).hostname==='api.open-meteo.com'))network.push({endpoint:new URL(r.url()).pathname,method:r.method(),event:'request'})});
 await p.goto(process.env.TCC_BASE_URL || 'https://tcc2-lime.vercel.app/');
 await p.locator('#loginEmail').fill(process.env.TEST_PACIENTE_EMAIL);await p.locator('#loginSenha').fill(process.env.TEST_PACIENTE_PASSWORD);
+const base=process.env.TCC_BASE_URL || 'https://tcc2-lime.vercel.app/';
+const config=await (await p.request.get(new URL('api/database-config',base).href)).json();
+const tokenWait=p.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/auth/v1/token')&&r.ok());
 const initial=p.waitForResponse(r=>isSymptoms(r)&&r.request().method()==='GET'&&r.ok(),{timeout:30000});
 await p.locator('#loginSubmit').click();await p.locator('#page-inicio.active').waitFor({timeout:30000});
+const session=await (await tokenWait).json();
+const headers={apikey:config.publishableKey,Authorization:'Bearer '+session.access_token};
+const endpoint=table=>config.url+'/rest/v1/'+table;
+async function readRows(page,table,params,h=headers){
+ const response=await page.request.get(endpoint(table),{headers:h,params});
+ if(!response.ok())throw Error('Consulta recusada: '+table+' HTTP '+response.status());
+ const data=await response.json();if(!Array.isArray(data))throw Error('Resposta inválida: '+table);return data;
+}
+const snapshot=async()=>JSON.stringify((await readRows(p,'care_plans',{select:'*,plan_exercises(*)',patient_id:'eq.'+session.user.id,order:'id'})).map(plan=>({...plan,plan_exercises:[...(plan.plan_exercises||[])].sort((a,b)=>a.id.localeCompare(b.id))})));
+const prescriptionBefore=simular?null:await snapshot();
 const before=await (await initial).json();const ids=new Set(before.map(x=>x.id));
 await p.evaluate(()=>window.navegarPara('sintomas'));await p.locator('#page-sintomas.active').waitFor();
 if(await p.locator('#page-sintomas .selected').count() || await p.locator('#restPainValue,#movPainValue').count())
@@ -109,11 +122,35 @@ if(!simular){
   await p.locator('#sheetRegistroHorario').selectOption(String(indice));
   if(!(await p.locator('#sheetDorNivel').innerText()).includes('5/10'))throw Error('Correção não persistiu');
  });
+ await step('CT58-versoes-permissoes',async()=>{
+  const versions=await readRows(p,'symptom_record_versions',{select:'previous_values',record_id:'eq.'+x.id});
+  if(!versions.some(v=>v.previous_values.pain_rest===4&&v.previous_values.pain_movement===6))throw Error('Versão anterior não legível pelo paciente');
+  const prof=await browser.newPage();
+  try{
+   await prof.goto(base);
+   await prof.locator('#loginEmail').fill(process.env.TEST_FISIO_EMAIL);
+   await prof.locator('#loginSenha').fill(process.env.TEST_FISIO_PASSWORD);
+   const token=prof.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/auth/v1/token')&&r.ok());
+   await prof.locator('#loginSubmit').click();
+   await prof.locator('#page-profissional.active').waitFor();
+   const auth=await (await token).json();
+   const h={apikey:config.publishableKey,Authorization:'Bearer '+auth.access_token};
+   const params={id:'eq.'+x.id,select:'id,pain_rest'};
+   const visible=await readRows(prof,'symptom_records',params,h);
+   if(visible.length!==1||visible[0].pain_rest!==5)throw Error('Registro corrigido não legível pelo profissional vinculado');
+   const patch=await prof.request.patch(endpoint('symptom_records'),{headers:{...h,Prefer:'return=representation'},params,data:{pain_rest:7}});
+   const body=await patch.json().catch(()=>null);
+   if(!(patch.ok()&&Array.isArray(body)&&body.length===0)&&body?.code!=='42501')throw Error('Correção profissional não foi bloqueada');
+   const after=await readRows(p,'symptom_records',params);
+   if(after.length!==1||after[0].pain_rest!==5)throw Error('Registro alterado pelo profissional');
+  }finally{await prof.close()}
+ });
  await step('CT59-conselho',async()=>{
   await p.evaluate(()=>window.navegarPara('inicio'));
   await p.locator('#conselhoDiaTitulo').waitFor();
   const conselho=await p.locator('#conselhoDiaTexto').innerText();
   if(!conselho.includes('não indica, sozinha, dano aos tecidos')||!conselho.includes('fisioterapeuta'))throw Error('Conselho educativo esperado ausente');
+  if(await snapshot()!==prescriptionBefore)throw Error('Prescrição alterada após registro ou conselho');
  });
 }
-}catch(e){report.push({id:'CI05',status:'failed',error:String(e.message),stack:String(e.stack||'')});if(p){fs.mkdirSync('test-results',{recursive:true});await p.screenshot({path:simular?'test-results/ci05-falha-clima.png':'test-results/ci05-falha.png',fullPage:true}).catch(()=>{});}}finally{if(browser)await browser.close();fs.mkdirSync('test-results',{recursive:true});const evidence={report,network,retention:'Registro fictício mantido por autorização'};fs.writeFileSync(simular?'test-results/clima-falha-interface.json':'test-results/ci05-sintomas-clima.json',JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence));if(report.length!==(simular?2:5)||report.some(x=>x.status!=='passed'))process.exitCode=1}})();
+}catch(e){report.push({id:'CI05',status:'failed',error:String(e.message),stack:String(e.stack||'')});if(p){fs.mkdirSync('test-results',{recursive:true});await p.screenshot({path:simular?'test-results/ci05-falha-clima.png':'test-results/ci05-falha.png',fullPage:true}).catch(()=>{});}}finally{if(browser)await browser.close();fs.mkdirSync('test-results',{recursive:true});const evidence={report,network,retention:'Registro fictício mantido por autorização'};fs.writeFileSync(simular?'test-results/clima-falha-interface.json':'test-results/ci05-sintomas-clima.json',JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence));if(report.length!==(simular?2:6)||report.some(x=>x.status!=='passed'))process.exitCode=1}})();
