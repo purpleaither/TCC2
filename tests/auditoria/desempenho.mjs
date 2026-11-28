@@ -25,6 +25,15 @@ for (let rodada = 1; rodada <= 3; rodada++) {
         encoding: 'utf8', timeout: 120000, maxBuffer: 8 * 1024 * 1024,
       });
       console.log(JSON.stringify({rodada, arquivo, status: execucao.status, sinal: execucao.signal, erro: execucao.error?.code ?? null}));
+      if (script === 'persistence') {
+        for (const linha of (execucao.stdout ?? '').split('\n')) {
+          try {
+            const dado = JSON.parse(linha);
+            if (dado.caso === 'CT29' && dado.tempos && Object.values(dado.tempos).every(Number.isFinite))
+              console.log(JSON.stringify({ rodada, caso: 'CT29', tempos: dado.tempos }));
+          } catch {}
+        }
+      }
       executados.add(arquivo);
     }
     const bruto = JSON.parse(await readFile('test-results/' + arquivo + '.json', 'utf8'));
