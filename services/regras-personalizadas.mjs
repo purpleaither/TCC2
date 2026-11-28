@@ -59,9 +59,11 @@ export function montarRegras(db, paciente, container) {
  form.onsubmit=async e=>{e.preventDefault();salvar.disabled=true;try{const dados=regra();const atual=editando;if(atual){delete dados.patient_id;const {data,error}=await db.from('personalized_rules').update({...dados,ativa:false}).eq('id',atual.id).eq('patient_id',paciente).eq('versao',atual.versao).select('id').single();if(error||!data)throw Error('Conflito de edição');limparEdicao();status.textContent='Regra editada e desativada. Revise antes de reativar.';}else{const {error}=await db.from('personalized_rules').insert(dados);if(error)throw error;limparEdicao();status.textContent='Regra criada.';}await carregar();}catch{status.textContent='Não foi possível salvar a regra. Confira se ela foi alterada em outra sessão.';}finally{salvar.disabled=false;}};
  container.append(nova,form,status,lista,historico);void carregar();
 }
-export async function mostrarOrientacoes(db,paciente,container){
+export async function mostrarOrientacoes(db,paciente,container,registroId){
  const marker=document.createElement('span');container.replaceChildren(marker);container.hidden=true;
- const {data,error}=await db.from('personalized_rule_events').select('conteudo,executed_at').eq('patient_id',paciente).in('acao',['mensagem','orientacao']).is('invalidated_at',null).order('executed_at',{ascending:false}).limit(20);
+ let consulta=db.from('personalized_rule_events').select('conteudo,executed_at').eq('patient_id',paciente).in('acao',['mensagem','orientacao']).is('invalidated_at',null);
+ if(registroId)consulta=consulta.eq('registro_id',registroId);
+ const {data,error}=await consulta.order('executed_at',{ascending:false}).limit(20);
  if(error||!marker.isConnected||!data.length)return;
  container.replaceChildren();container.hidden=false;container.className='card';const heading=document.createElement('h2');heading.className='card-title';heading.textContent='Orientações do fisioterapeuta';container.append(heading);
  for(const e of data){const p=document.createElement('p');p.className='card-text';p.textContent=e.conteudo+' ('+new Date(e.executed_at).toLocaleString('pt-BR')+')';container.append(p);}

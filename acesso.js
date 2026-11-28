@@ -374,7 +374,7 @@ async function loadPatientData() {
   const regrasContainer=document.getElementById('regrasPersonalizadas');
   const orientacoesContainer=document.getElementById('orientacoesPersonalizadas');
   if(regrasContainer)regrasContainer.replaceChildren();
-  if(orientacoesContainer){orientacoesContainer.hidden=true;orientacoesContainer.replaceChildren();if(!professional&&selectedPatient)void mostrarOrientacoes(supabase,selectedPatient,orientacoesContainer);}
+  if(orientacoesContainer){orientacoesContainer.hidden=true;orientacoesContainer.replaceChildren();}
   plans=[];
   records=[];
   professionalWorkouts = undefined;
@@ -1511,16 +1511,18 @@ async function saveSymptoms(){
         dadosDoRegistro[campo]=ar[campo];
     }
     if(associarClima&&!extrasAmbienteDisponiveis)delete clima.weather_uv_index;
-    let saved = await supabase.from("symptom_records").insert(associarClima ? {...dadosDoRegistro, ...clima} : dadosDoRegistro);
+    let saved = await supabase.from("symptom_records").insert(associarClima ? {...dadosDoRegistro, ...clima} : dadosDoRegistro).select("id").single();
     if (saved.error && associarClima && isMissingColumnError(saved.error) && /weather_/.test(saved.error.message || "")) {
       if (user !== paciente) return;
       weatherColumnsAvailable = false;
-      saved = await supabase.from("symptom_records").insert(dadosDoRegistro);
+      saved = await supabase.from("symptom_records").insert(dadosDoRegistro).select("id").single();
     }
-    result(saved);
+    const registroSalvo=result(saved);
     if (user !== paciente) return;
     await loadPatientData();
+    if(user !== paciente)return;
     navigate("inicio");
+    await mostrarOrientacoes(supabase,paciente.id,$("orientacoesPersonalizadas"),registroSalvo.id);
     message(!associarClima ? "Sintomas registrados. Dados ambientais indisponíveis para Brasília." : "Sintomas registrados.");
     if(respiratorio.dyspnea_rest>=7)alert(avisoFaltaDeAr);
     else if(atipico===1)
