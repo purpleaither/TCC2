@@ -29,6 +29,11 @@ export function montarRegras(db, paciente, container) {
  campo.onchange=atualizar;atualizar();
  label('Nome',nome);label('SE - variável',campo);label('Condição',operador);label('Valor',valor);label('ENTÃO - ação',acao);label('Conteúdo',conteudo);
  const salvar=el('button','Criar regra desativada');salvar.type='submit';form.append(salvar);
+ let editando=null;
+ const cancelar=el('button','Cancelar edição');cancelar.type='button';cancelar.hidden=true;form.append(cancelar);
+ function limparEdicao(){editando=null;form.reset();atualizar();salvar.textContent='Criar regra desativada';cancelar.hidden=true;}
+ cancelar.onclick=()=>{limparEdicao();status.textContent='Edição cancelada.';};
+ function editar(r){editando=r;nome.value=r.nome;campo.value=r.campo;atualizar();operador.value=r.operador;valor.value=String(r.valor);acao.value=r.acao;conteudo.value=r.conteudo;salvar.textContent='Salvar edição';cancelar.hidden=false;status.textContent='A regra ficará desativada após salvar. Revise e ative novamente.';nome.focus();}
  const sim=el('button','Simular');sim.type='button';form.append(sim);
  const regra=()=>({nome:nome.value,campo:campo.value,operador:operador.value,valor:campos[campo.value][1]?valor.value:Number(valor.value),acao:acao.value,conteudo:conteudo.value,patient_id:paciente});
  sim.onclick=()=>{const r=regra();const v=prompt('Valor fictício para simulação');if(v!==null)status.textContent=avaliar(r,campos[r.campo][1]?v:v.trim()===''?null:Number(v))?'Condição atendida':'Condição não atendida';};
@@ -36,11 +41,11 @@ export function montarRegras(db, paciente, container) {
  const {data,error}=await db.from('personalized_rules').select('*').eq('patient_id',paciente);
  if(error){status.textContent='Regras indisponíveis.';return;}
  lista.replaceChildren();
- for(const r of data){const p=el('p',r.nome+' - '+(r.ativa?'Ativa':'Desativada'));const b=el('button',r.ativa?'Desativar':'Ativar');b.type='button';b.onclick=async()=>{b.disabled=true;const {error}=await db.from('personalized_rules').update({ativa:!r.ativa}).eq('id',r.id);if(error){status.textContent='Não foi possível alterar a regra.';b.disabled=false;}else await carregar();};p.append(b);lista.append(p);}
+ for(const r of data){const p=el('p',r.nome+' - '+(r.ativa?'Ativa':'Desativada'));const b=el('button',r.ativa?'Desativar':'Ativar');b.type='button';b.onclick=async()=>{b.disabled=true;const {error}=await db.from('personalized_rules').update({ativa:!r.ativa}).eq('id',r.id);if(error){status.textContent='Não foi possível alterar a regra.';b.disabled=false;}else await carregar();};const e=el('button','Editar');e.type='button';e.onclick=()=>editar(r);p.append(b,e);lista.append(p);}
  const eventos=await db.from('personalized_rule_events').select('acao,conteudo,executed_at').eq('patient_id',paciente).order('executed_at',{ascending:false}).limit(50);
  if(!eventos.error)for(const e of eventos.data)lista.append(el('p',e.executed_at+' - '+e.acao+': '+e.conteudo));
  }
- form.onsubmit=async e=>{e.preventDefault();salvar.disabled=true;try{const {error}=await db.from('personalized_rules').insert(regra());if(error)throw error;status.textContent='Regra criada.';await carregar();}catch{status.textContent='Não foi possível criar a regra.';}finally{salvar.disabled=false;}};
+ form.onsubmit=async e=>{e.preventDefault();salvar.disabled=true;try{const dados=regra();const atual=editando;if(atual){delete dados.patient_id;const {data,error}=await db.from('personalized_rules').update({...dados,ativa:false}).eq('id',atual.id).eq('patient_id',paciente).eq('versao',atual.versao).select('id').single();if(error||!data)throw Error('Conflito de edição');limparEdicao();status.textContent='Regra editada e desativada. Revise antes de reativar.';}else{const {error}=await db.from('personalized_rules').insert(dados);if(error)throw error;limparEdicao();status.textContent='Regra criada.';}await carregar();}catch{status.textContent='Não foi possível salvar a regra. Confira se ela foi alterada em outra sessão.';}finally{salvar.disabled=false;}};
  container.append(form,status,lista);void carregar();
 }
 export async function mostrarOrientacoes(db,paciente,container){

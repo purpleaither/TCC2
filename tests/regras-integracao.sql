@@ -46,8 +46,13 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004'
 do $$begin if exists(select 1 from personalized_rules) or exists(select 1 from personalized_rule_events) then raise exception 'Vazamento entre profissionais'; end if; end$$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 do $$begin if (select count(*) from personalized_rule_events)<>2 then raise exception 'Total incorreto de eventos'; end if; end$$;
+update personalized_rules set conteudo='Orientação revisada',ativa=true where nome='Teste';
+do $begin
+ if not exists(select 1 from personalized_rules where nome='Teste' and not ativa and versao=3 and conteudo='Orientação revisada') then raise exception 'Edição não desativou ou versionou regra'; end if;
+ if not exists(select 1 from personalized_rule_events where conteudo='Mensagem fictícia' and versao=2) then raise exception 'Histórico alterado'; end if;
+end$;
 reset role;
-do $$begin
+do $begin
  if (select count(*) from symptom_records)<>4 then raise exception 'Diário não preservado'; end if;
  if (select count(*) from personalized_rule_events)<>2 then raise exception 'Execução indevida'; end if;
  begin
