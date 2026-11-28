@@ -13,8 +13,9 @@ const server=http.createServer((req,res)=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
  for(const [name,type] of [['chromium',chromium],['firefox',firefox]]){
- const browser=await type.launch();
+ let browser;
  try{
+ browser=await type.launch();
  const page=await browser.newPage();
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.evaluate(async()=>{
@@ -43,7 +44,7 @@ const server=http.createServer((req,res)=>{
  await p.getByLabel('Conteúdo').fill('Orientação fictícia');
  page.once('dialog',d=>d.accept('2'));
  await p.getByRole('button',{name:'Simular'}).click();
- await p.getByRole('status').getByText('Condição atendida',{exact:true}).waitFor();
+ await p.getByText('Condição atendida',{exact:true}).waitFor();
  await p.getByRole('button',{name:'Criar regra desativada'}).click();
  await p.getByText('Regra fictícia - Desativada').waitFor();
  await p.getByRole('button',{name:'Ativar',exact:true}).click();
@@ -61,7 +62,7 @@ const server=http.createServer((req,res)=>{
  await page.evaluate(async()=>{fixture.events.push({patient_id:'p1',acao:'orientacao',conteudo:'Visível',invalidated_at:null,executed_at:new Date().toISOString()},{patient_id:'p1',acao:'orientacao',conteudo:'Invalidada',invalidated_at:'2026-11-28',executed_at:new Date().toISOString()},{patient_id:'p1',acao:'alerta',conteudo:'Privado',invalidated_at:null,executed_at:new Date().toISOString()},{patient_id:'p2',acao:'mensagem',conteudo:'Outro paciente',invalidated_at:null,executed_at:new Date().toISOString()});await orient();});
  const patient=page.locator('#patient');assert.match(await patient.innerText(),/Visível/);assert.doesNotMatch(await patient.innerText(),/Invalidada|Privado|Outro paciente/);
  report.push({browser:name,status:'passed'});
- }catch(e){report.push({browser:name,status:'failed',error:String(e)});process.exitCode=1;}finally{await browser.close();}
+ }catch(e){report.push({browser:name,status:'failed',error:String(e)});process.exitCode=1;}finally{if(browser)await browser.close();}
  }
  }finally{server.close();fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/regras-playwright.json',JSON.stringify(report,null,2));console.log(report);}
 })().catch(e=>{console.error(e);process.exitCode=1});

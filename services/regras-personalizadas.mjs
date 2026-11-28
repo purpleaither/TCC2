@@ -25,7 +25,7 @@ export function montarRegras(db, paciente, container) {
  status.setAttribute('role','status');
  const campo=el('select'), operador=el('select'), valor=el('select'), nome=el('input'), acao=el('select'), conteudo=el('textarea');
  const opts=(s,items)=>{s.replaceChildren(...items.map(([v,t])=>{const o=el('option',t);o.value=v;return o;}));};
- const label=(t,n)=>{const l=el('label',t);l.append(n);form.append(l);};
+ const label=(t,n)=>{const l=el('label',t);n.setAttribute('aria-label',t);l.append(n);form.append(l);};
  nome.required=true;nome.maxLength=120;conteudo.required=true;conteudo.maxLength=2000;
  opts(campo,Object.entries(campos).map(([k,v])=>[k,v[0]]));
  opts(acao,[['mensagem','Mensagem'],['orientacao','Orientação'],['alerta','Alerta profissional']]);
