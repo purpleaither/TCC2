@@ -3,12 +3,16 @@ export const campos = {
  stiffness: ['Rigidez',['Nenhuma','Leve','Moderada','Intensa']],
  fatigue: ['Fadiga',['Nenhuma','Leve','Moderada','Intensa']],
  mood: ['Humor',['Bem','Regular','Desanimado']],
+ dyspnea_rest: ['Falta de ar em repouso',null,10],
+ dyspnea_exertion: ['Falta de ar ao se mexer',null,10],
+ cough_level: ['Tosse',null,3], secretion_level: ['Secreção (catarro)',null,3],
+ airway_dryness: ['Ressecamento ou irritação nas vias aéreas',null,3],
  activity_level: ['Atividade',['Nenhuma','Leve','Moderada','Intensa']]
 };
 export function avaliar(regra, valor) {
  const campo=campos[regra.campo];
  if(!campo || valor==null || regra.valor==null) return false;
- const valido=v=>campo[1]?campo[1].includes(v):typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=10;
+ const valido=v=>campo[1]?campo[1].includes(v):typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<=(campo[2]??10);
  if(!valido(valor)||!valido(regra.valor))return false;
  if(campo[1]&&!['eq','ne'].includes(regra.operador))return false;
  return ({eq:()=>valor===regra.valor,ne:()=>valor!==regra.valor,gt:()=>valor>regra.valor,gte:()=>valor>=regra.valor,lt:()=>valor<regra.valor,lte:()=>valor<=regra.valor}[regra.operador]||(()=>false))();
@@ -25,7 +29,7 @@ export function montarRegras(db, paciente, container) {
  nome.required=true;nome.maxLength=120;conteudo.required=true;conteudo.maxLength=2000;
  opts(campo,Object.entries(campos).map(([k,v])=>[k,v[0]]));
  opts(acao,[['mensagem','Mensagem'],['orientacao','Orientação'],['alerta','Alerta profissional']]);
- function atualizar(){const c=campos[campo.value][1];opts(operador,[['eq','Igual'],['ne','Diferente'],...(!c?[['gt','Maior'],['gte','Maior ou igual'],['lt','Menor'],['lte','Menor ou igual']]:[])]);opts(valor,(c||Array.from({length:11},(_,i)=>i)).map(v=>[v,String(v)]));}
+ function atualizar(){const c=campos[campo.value][1];opts(operador,[['eq','Igual'],['ne','Diferente'],...(!c?[['gt','Maior'],['gte','Maior ou igual'],['lt','Menor'],['lte','Menor ou igual']]:[])]);opts(valor,(c||Array.from({length:(campos[campo.value][2]??10)+1},(_,i)=>i)).map(v=>[v,campos[campo.value][2]===3?['Ausente','Leve','Moderada','Intensa'][v]:String(v)]));}
  campo.onchange=atualizar;atualizar();
  label('Nome',nome);label('SE - variável',campo);label('Condição',operador);label('Valor',valor);label('ENTÃO - ação',acao);label('Conteúdo',conteudo);
  const salvar=el('button','Criar regra desativada');salvar.type='submit';form.append(salvar);

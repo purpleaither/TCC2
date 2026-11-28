@@ -6,7 +6,7 @@ create schema private;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 create table public.profiles(id uuid primary key, role text not null);
 create table public.care_links(physiotherapist_id uuid references profiles,patient_id uuid references profiles,primary key(physiotherapist_id,patient_id));
-create table public.symptom_records(id uuid primary key default gen_random_uuid(),patient_id uuid references profiles,pain_rest smallint,pain_movement smallint,stiffness text,fatigue text,mood text,activity_level text);
+create table public.symptom_records(id uuid primary key default gen_random_uuid(),patient_id uuid references profiles,pain_rest smallint,pain_movement smallint,stiffness text,fatigue text,mood text,activity_level text,dyspnea_rest smallint,dyspnea_exertion smallint,cough_level smallint,secretion_level smallint,airway_dryness smallint);
 create function private.is_professional(p uuid) returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from public.profiles where id=p and role='fisioterapeuta')$$;
 create function private.has_care_link(p uuid,q uuid) returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from public.care_links where physiotherapist_id=p and patient_id=q)$$;
 grant usage on schema auth,private to authenticated;
@@ -62,3 +62,13 @@ do $begin
  exception when unique_violation then null; end;
 end$$;
 select 'Testes SQL aprovados' as resultado;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+insert into personalized_rules(patient_id,nome,campo,operador,valor,acao,conteudo)
+select '00000000-0000-0000-0000-000000000002',c,c,'gte','2','mensagem','Teste respiratório' from unnest(array['dyspnea_rest','dyspnea_exertion','cough_level','secretion_level','airway_dryness']) c;
+update personalized_rules set ativa=true where conteudo='Teste respiratório';
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+insert into symptom_records(patient_id,dyspnea_rest,dyspnea_exertion,cough_level,secretion_level,airway_dryness) values ('00000000-0000-0000-0000-000000000002',2,2,2,2,2),('00000000-0000-0000-0000-000000000002',null,null,null,null,null);
+do $$begin if (select count(*) from personalized_rule_events where conteudo='Teste respiratório')<>5 then raise exception 'Falha nas regras respiratórias'; end if; end$$;
+reset role;

@@ -4,7 +4,7 @@ create table public.personalized_rules (
  physiotherapist_id uuid not null default auth.uid(),
  patient_id uuid not null,
  nome text not null check (length(trim(nome)) between 1 and 120),
- campo text not null check (campo in ('pain_rest','pain_movement','stiffness','fatigue','mood','activity_level')),
+ campo text not null check (campo in ('pain_rest','pain_movement','stiffness','fatigue','mood','activity_level','dyspnea_rest','dyspnea_exertion','cough_level','secretion_level','airway_dryness')),
  operador text not null check (operador in ('eq','ne','gt','gte','lt','lte')),
  valor jsonb not null,
  acao text not null check (acao in ('mensagem','orientacao','alerta')),
@@ -12,8 +12,8 @@ create table public.personalized_rules (
  ativa boolean not null default false,
  versao integer not null default 1,
  foreign key (physiotherapist_id,patient_id) references public.care_links(physiotherapist_id,patient_id),
- check (case when campo in ('pain_rest','pain_movement') then
- case when jsonb_typeof(valor)='number' then (valor #>> '{}')::numeric between 0 and 10 else false end
+ check (case when campo in ('pain_rest','pain_movement','dyspnea_rest','dyspnea_exertion','cough_level','secretion_level','airway_dryness') then
+ case when jsonb_typeof(valor)='number' then (valor #>> '{}')::numeric between 0 and (case when campo in ('cough_level','secretion_level','airway_dryness') then 3 else 10 end) and mod((valor #>> '{}')::numeric,1)=0 else false end
  when campo='mood' then operador in ('eq','ne') and valor in ('"Bem"','"Regular"','"Desanimado"')
  else operador in ('eq','ne') and valor in ('"Nenhuma"','"Leve"','"Moderada"','"Intensa"') end)
 );
