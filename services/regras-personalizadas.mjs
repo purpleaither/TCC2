@@ -46,15 +46,15 @@ export function montarRegras(db, paciente, container) {
  if(error){status.textContent='Regras indisponíveis.';return;}
  lista.replaceChildren();
  for(const r of data){const p=el('p',r.nome+' - '+(r.ativa?'Ativa':'Desativada'));const b=el('button',r.ativa?'Desativar':'Ativar');b.type='button';b.onclick=async()=>{b.disabled=true;const {error}=await db.from('personalized_rules').update({ativa:!r.ativa}).eq('id',r.id);if(error){status.textContent='Não foi possível alterar a regra.';b.disabled=false;}else await carregar();};const e=el('button','Editar');e.type='button';e.onclick=()=>editar(r);p.append(b,e);lista.append(p);}
- const eventos=await db.from('personalized_rule_events').select('acao,conteudo,executed_at').eq('patient_id',paciente).order('executed_at',{ascending:false}).limit(50);
- if(!eventos.error)for(const e of eventos.data)lista.append(el('p',e.executed_at+' - '+e.acao+': '+e.conteudo));
+ const eventos=await db.from('personalized_rule_events').select('acao,conteudo,executed_at,invalidated_at').eq('patient_id',paciente).order('executed_at',{ascending:false}).limit(50);
+ if(!eventos.error)for(const e of eventos.data)lista.append(el('p',e.executed_at+' - '+e.acao+': '+e.conteudo+(e.invalidated_at?' - Invalidado por correção do diário':'')));
  }
  form.onsubmit=async e=>{e.preventDefault();salvar.disabled=true;try{const dados=regra();const atual=editando;if(atual){delete dados.patient_id;const {data,error}=await db.from('personalized_rules').update({...dados,ativa:false}).eq('id',atual.id).eq('patient_id',paciente).eq('versao',atual.versao).select('id').single();if(error||!data)throw Error('Conflito de edição');limparEdicao();status.textContent='Regra editada e desativada. Revise antes de reativar.';}else{const {error}=await db.from('personalized_rules').insert(dados);if(error)throw error;limparEdicao();status.textContent='Regra criada.';}await carregar();}catch{status.textContent='Não foi possível salvar a regra. Confira se ela foi alterada em outra sessão.';}finally{salvar.disabled=false;}};
  container.append(form,status,lista);void carregar();
 }
 export async function mostrarOrientacoes(db,paciente,container){
  container.replaceChildren();
- const {data,error}=await db.from('personalized_rule_events').select('conteudo,executed_at').eq('patient_id',paciente).in('acao',['mensagem','orientacao']).order('executed_at',{ascending:false}).limit(20);
+ const {data,error}=await db.from('personalized_rule_events').select('conteudo,executed_at').eq('patient_id',paciente).in('acao',['mensagem','orientacao']).is('invalidated_at',null).order('executed_at',{ascending:false}).limit(20);
  if(error||!container.isConnected)return;
  for(const e of data){const p=document.createElement('p');p.textContent=e.conteudo+' ('+new Date(e.executed_at).toLocaleString('pt-BR')+')';container.append(p);}
 }

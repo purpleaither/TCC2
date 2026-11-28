@@ -27,6 +27,7 @@ create table public.personalized_rule_events (
  acao text not null,
  conteudo text not null,
  condicao jsonb not null,
+ invalidated_at timestamptz,
  executed_at timestamptz not null default now(),
  unique(regra_id,registro_id)
 );
@@ -52,11 +53,23 @@ end $$;
 create trigger versionar_regra before update on public.personalized_rules for each row execute function private.versionar_regra();
 create function private.executar_regras_diario() returns trigger language plpgsql security definer set search_path='' as $$
 declare r record; v jsonb; ok boolean;
+
 begin
+ if tg_op='UPDATE' then
+ for r in select * from public.personalized_rule_events where registro_id=new.id and invalidated_at is null loop
+ v:=to_jsonb(new)->(r.condicao->>'campo');
+ if v is not distinct from (to_jsonb(old)->(r.condicao->>'campo')) then continue; end if;
+ ok:=case when v is null or v='null'::jsonb or jsonb_typeof(v)<>jsonb_typeof(r.condicao->'valor') then false
+ else case r.condicao->>'operador' when 'eq' then v=r.condicao->'valor' when 'ne' then v<>r.condicao->'valor'
+ when 'gt' then v>r.condicao->'valor' when 'gte' then v>=r.condicao->'valor' when 'lt' then v<r.condicao->'valor' when 'lte' then v<=r.condicao->'valor' else false end end;
+ if not ok then update public.personalized_rule_events set invalidated_at=now() where id=r.id; end if;
+ end loop;
+ end if;
  for r in select * from public.personalized_rules where patient_id=new.patient_id and ativa
  and private.is_professional(physiotherapist_id) and private.has_care_link(physiotherapist_id,patient_id)
  loop
  v:=to_jsonb(new)->r.campo;
+ if tg_op='UPDATE' then if v is not distinct from (to_jsonb(old)->r.campo) then continue; end if; end if;
  if v is null or v='null'::jsonb or jsonb_typeof(v)<>jsonb_typeof(r.valor) then continue; end if;
  ok:=case r.operador when 'eq' then v=r.valor when 'ne' then v<>r.valor
  when 'gt' then v>r.valor when 'gte' then v>=r.valor when 'lt' then v<r.valor when 'lte' then v<=r.valor else false end;
@@ -73,5 +86,5 @@ exception when others then
  return new;
 end $$;
 revoke all on function private.executar_regras_diario() from public,anon,authenticated;
-create trigger executar_regras_diario after insert on public.symptom_records for each row execute function private.executar_regras_diario();
+create trigger executar_regras_diario after insert or update on public.symptom_records for each row execute function private.executar_regras_diario();
 commit;

@@ -72,3 +72,11 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002'
 insert into symptom_records(patient_id,dyspnea_rest,dyspnea_exertion,cough_level,secretion_level,airway_dryness) values ('00000000-0000-0000-0000-000000000002',2,2,2,2,2),('00000000-0000-0000-0000-000000000002',null,null,null,null,null);
 do $$begin if (select count(*) from personalized_rule_events where conteudo='Teste respiratório')<>5 then raise exception 'Falha nas regras respiratórias'; end if; end$$;
 reset role;
+
+-- Correções: invalidar sem apagar, executar condição nova uma única vez.
+update symptom_records set dyspnea_rest=0 where dyspnea_rest=2;
+do $$begin if (select count(*) from personalized_rule_events where condicao->>'campo'='dyspnea_rest' and invalidated_at is not null)<>1 then raise exception 'Correção não invalidou evento'; end if; end$$;
+update symptom_records set dyspnea_rest=2 where dyspnea_rest=0;
+do $$begin if (select count(*) from personalized_rule_events where condicao->>'campo'='dyspnea_rest')<>1 then raise exception 'Correção duplicou evento'; end if; end$$;
+update symptom_records set cough_level=2 where cough_level is null and pain_rest=6;
+do $$begin if (select count(*) from personalized_rule_events where condicao->>'campo'='cough_level')<>2 then raise exception 'Correção não acionou nova condição'; end if; end$$;
