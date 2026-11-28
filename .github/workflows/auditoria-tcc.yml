@@ -102,6 +102,14 @@ jobs:
           npx playwright install chromium
           mkdir -p test-results
           node tests/auditoria/desempenho.mjs
+      - name: IM01–IM06, verificações objetivas de acessibilidade
+        if: always() && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+        run: node tests/auditoria/inspecao-objetiva.mjs
       - name: Conferir cabeçalhos públicos
         if: always() && !cancelled()
         run: node tests/auditoria/cabecalhos-vercel.mjs
