@@ -1,0 +1,244 @@
+{
+  "commit": "1481fddbc58ebe7ff28c269004865b31e9b4968d",
+  "execucao": 46165301177,
+  "resultado": "success",
+  "artefatos": [
+    {
+      "id": 15271985393,
+      "nome": "auditoria-46165301177-1",
+      "digest": "sha256:004d28d1d46d92322675cc2d7fe5670ceef652e9982d249832886ab2e9bc034b",
+      "expira": "2027-02-26T16:28:04Z"
+    }
+  ],
+  "etapas": [
+    {
+      "nome": "Set up job",
+      "resultado": "success"
+    },
+    {
+      "nome": "Run actions/checkout@v4",
+      "resultado": "success"
+    },
+    {
+      "nome": "Run actions/setup-node@v4",
+      "resultado": "success"
+    },
+    {
+      "nome": "Preparar ferramentas e identificar a versão auditada",
+      "resultado": "success"
+    },
+    {
+      "nome": "CI-08 e CI-10, axe-core, teclado e larguras",
+      "resultado": "success"
+    },
+    {
+      "nome": "CI-08, telas autenticadas com contas fictícias",
+      "resultado": "success"
+    },
+    {
+      "nome": "CI-09 e CI-11, Lighthouse",
+      "resultado": "success"
+    },
+    {
+      "nome": "CI-12, CI-13 e CI-15, rotas simuladas e privacidade estática",
+      "resultado": "success"
+    },
+    {
+      "nome": "CI-14, inspeção passiva da página local",
+      "resultado": "success"
+    },
+    {
+      "nome": "Auditoria autenticada em tema escuro e Lighthouse por estado",
+      "resultado": "success"
+    },
+    {
+      "nome": "Desempenho operacional autenticado (três rodadas)",
+      "resultado": "success"
+    },
+    {
+      "nome": "Conferir cabeçalhos públicos",
+      "resultado": "success"
+    },
+    {
+      "nome": "Guardar resultados da execução",
+      "resultado": "success"
+    },
+    {
+      "nome": "Post Run actions/setup-node@v4",
+      "resultado": "success"
+    },
+    {
+      "nome": "Post Run actions/checkout@v4",
+      "resultado": "success"
+    },
+    {
+      "nome": "Complete job",
+      "resultado": "success"
+    }
+  ],
+  "desempenho": [
+    {
+      "nome": "criar-plano",
+      "limite": 3000,
+      "medicoes": [
+        {
+          "rodada": 1,
+          "data": "2026-11-28T16:32:53.140Z",
+          "ms": 1154
+        },
+        {
+          "rodada": 2,
+          "data": "2026-11-28T16:33:33.649Z",
+          "ms": 1167
+        },
+        {
+          "rodada": 3,
+          "data": "2026-11-28T16:34:15.058Z",
+          "ms": 1136
+        }
+      ],
+      "minimo": 1136,
+      "maximo": 1167,
+      "mediana": 1154,
+      "estado": "aprovado"
+    },
+    {
+      "nome": "editar-plano",
+      "limite": 6000,
+      "medicoes": [
+        {
+          "rodada": 1,
+          "data": "2026-11-28T16:32:53.140Z",
+          "ms": 3899
+        },
+        {
+          "rodada": 2,
+          "data": "2026-11-28T16:33:33.649Z",
+          "ms": 4014
+        },
+        {
+          "rodada": 3,
+          "data": "2026-11-28T16:34:15.058Z",
+          "ms": 3830
+        }
+      ],
+      "minimo": 3830,
+      "maximo": 4014,
+      "mediana": 3899,
+      "estado": "aprovado"
+    },
+    {
+      "nome": "sintoma-clima",
+      "limite": 3000,
+      "medicoes": [
+        {
+          "rodada": 1,
+          "data": "2026-11-28T16:33:01.278Z",
+          "ms": 1139
+        },
+        {
+          "rodada": 2,
+          "data": "2026-11-28T16:33:41.224Z",
+          "ms": 1005
+        },
+        {
+          "rodada": 3,
+          "data": "2026-11-28T16:34:22.818Z",
+          "ms": 1042
+        }
+      ],
+      "minimo": 1005,
+      "maximo": 1139,
+      "mediana": 1042,
+      "estado": "aprovado"
+    },
+    {
+      "nome": "sintoma-falha",
+      "limite": 3500,
+      "medicoes": [
+        {
+          "rodada": 1,
+          "data": "2026-11-28T16:33:05.657Z",
+          "ms": 1222
+        },
+        {
+          "rodada": 2,
+          "data": "2026-11-28T16:33:45.439Z",
+          "ms": 1100
+        },
+        {
+          "rodada": 3,
+          "data": "2026-11-28T16:34:27.030Z",
+          "ms": 1101
+        }
+      ],
+      "minimo": 1100,
+      "maximo": 1222,
+      "mediana": 1101,
+      "estado": "aprovado"
+    },
+    {
+      "nome": "concluir-exercicio",
+      "limite": 3000,
+      "medicoes": [
+        {
+          "rodada": 1,
+          "data": "2026-11-28T16:33:20.266Z",
+          "ms": 389
+        },
+        {
+          "rodada": 2,
+          "data": "2026-11-28T16:34:00.879Z",
+          "ms": 883
+        },
+        {
+          "rodada": 3,
+          "data": "2026-11-28T16:34:42.660Z",
+          "ms": 884
+        }
+      ],
+      "minimo": 389,
+      "maximo": 884,
+      "mediana": 883,
+      "estado": "aprovado"
+    },
+    {
+      "nome": "consultar-historico",
+      "limite": 3000,
+      "medicoes": [
+        {
+          "rodada": 1,
+          "data": "2026-11-28T16:33:20.267Z",
+          "ms": 762
+        },
+        {
+          "rodada": 2,
+          "data": "2026-11-28T16:34:00.879Z",
+          "ms": 756
+        },
+        {
+          "rodada": 3,
+          "data": "2026-11-28T16:34:42.661Z",
+          "ms": 739
+        }
+      ],
+      "minimo": 739,
+      "maximo": 762,
+      "mediana": 756,
+      "estado": "aprovado"
+    }
+  ],
+  "limpeza": {
+    "planos_marcados_removidos": 116,
+    "sessoes_marcadas_removidas": 31,
+    "planos_marcados_restantes": 0,
+    "plano_base_preservado": 1,
+    "sessoes_sem_marcador_preservadas": 95,
+    "sintomas_preservados": 196
+  },
+  "limitacoes": [
+    "Inspeções manuais IM01–IM06 não executadas nesta rodada",
+    "Coleta de cabeçalhos e ZAP passivo não certificam segurança",
+    "Registros sem marcador inequívoco preservados"
+  ]
+}
