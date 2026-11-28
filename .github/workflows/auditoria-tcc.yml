@@ -23,8 +23,8 @@ concurrency:
 
 jobs:
   auditoria:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     env:
       TCC_EVIDENCIAS: test-results/auditoria
       CHROME_PATH: /usr/bin/google-chrome
@@ -92,7 +92,8 @@ jobs:
           TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
           TCC_BASE_URL: https://tcc2-lime.vercel.app/
         run: |
-          tests/auditoria/node_modules/.bin/playwright install chromium
+          npm install --no-save playwright@1.58.2
+          npx playwright install chromium
           mkdir -p test-results
           node tests/auditoria/desempenho.mjs
       - name: Conferir cabeçalhos públicos
@@ -103,5 +104,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: auditoria-${{ github.run_id }}-${{ github.run_attempt }}
-          path: test-results/auditoria/
+          path: test-results/
           retention-days: 90

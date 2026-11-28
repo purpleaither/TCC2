@@ -202,5 +202,5 @@ try {
   if (!modo) await writeFile(pasta + '/csp-navegador' + (tema ? '-' + tema : '') + '.json', JSON.stringify(politica, null, 2));
   await writeFile(pasta + '/' + evidencias + '.json', JSON.stringify(casos, null, 2));
 }
-console.log(JSON.stringify(casos.map(({id, estado, motivo, violacoes}) => ({id, estado, motivo, regras: violacoes?.map(v => v.regra)})), null, 2));
+console.log(JSON.stringify(casos.map(({id, estado, motivo, violacoes, pontuacao, auditorias}) => ({id, estado, motivo, pontuacao, auditoriasReprovadas: auditorias ? Object.entries(auditorias).filter(([,v]) => v.pontuacao === 0).map(([k]) => k) : undefined, regras: violacoes?.map(v => v.regra)})), null, 2));
 if (casos.some(caso => caso.estado !== 'aprovado')) process.exitCode = 1;
