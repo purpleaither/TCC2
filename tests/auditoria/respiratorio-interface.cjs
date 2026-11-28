@@ -7,7 +7,7 @@ const pasta = path.resolve(__dirname, "../..");
 const server = http.createServer((req,res) => {
   const pathname = new URL(req.url,'http://localhost').pathname;
   const file = path.join(pasta, pathname === '/' ? 'index.html' : pathname);
-  if (!file.startsWith(pasta + path.sep) || !/\.(?:html|css|js|svg|png|webp|ico)$/.test(file)) {
+  if (!file.startsWith(pasta + path.sep) || !/\.(?:html|css|mjs|js|svg|png|webp|ico)$/.test(file)) {
     res.writeHead(404).end();
     return;
   }
@@ -64,7 +64,7 @@ window.cenarioProf = () => {
   document.getElementById("dominioBiblioteca").value="respiratorio";
   renderSample();
 };`;
-    res.setHeader('content-type',{'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml'}[path.extname(file)] || 'application/octet-stream');
+    res.setHeader('content-type',{'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml'}[path.extname(file)] || 'application/octet-stream');
     res.end(body);
   } catch(e) {res.writeHead(404).end();}
 });
@@ -81,6 +81,7 @@ window.cenarioProf = () => {
   try {
     const p = await browser.newPage({viewport:{width:360,height:780}});
     await p.goto('http://127.0.0.1:'+server.address().port);
+    await p.waitForFunction(()=>typeof window.cenario==='function');
     await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
     const auditar = async (sel) => {
       const violations = await p.evaluate(async sel => (await axe.run(sel,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),sel);
