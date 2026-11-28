@@ -1,5 +1,10 @@
 name: Verificação da versão candidata do TCC
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tcc-candidata.yml'
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
@@ -23,7 +28,7 @@ concurrency:
 jobs:
   respiratorio:
     name: Diário e ambiente respiratório com dados fictícios
-    if: github.event.pull_request.head.ref == 'feature/fisioterapia-respiratoria'
+    if: github.ref == 'refs/heads/main' || (github.event.pull_request.head.ref == 'feature/fisioterapia-respiratoria')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -38,7 +43,7 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/tests/auditoria/node_modules
   candidata:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'verificacao-complementar-tcc'
+    if: github.ref == 'refs/heads/main' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'verificacao-complementar-tcc')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -49,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

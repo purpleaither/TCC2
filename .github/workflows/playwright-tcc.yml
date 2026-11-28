@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/playwright-tcc.yml', 'tests/*.cjs']
   workflow_dispatch:
+# Execucao conjunta dos testes na main
 concurrency:
   group: verificacao-mvp
   cancel-in-progress: false

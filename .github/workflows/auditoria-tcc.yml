@@ -19,6 +19,7 @@ on:
       - '*.css'
       - 'api/**'
   workflow_dispatch:
+# Execucao conjunta dos testes na main
 
 permissions:
   contents: read
