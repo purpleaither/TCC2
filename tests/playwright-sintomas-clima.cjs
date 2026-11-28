@@ -3,7 +3,7 @@ const fs=require('node:fs');
 (async()=>{const report=[],network=[];let browser,p;const simular=process.env.TCC_CLIMA_FALHA==='1';try{
 browser=await browserType.launch();p=await browser.newPage();
 let simulacoes=0;
-if(simular)await p.route('**/api/weather?*',rota=>{
+if(simular)await p.route(url=>url.pathname==='/api/weather',rota=>{
  simulacoes++;
  return rota.fulfill({status:502,json:{error:'Falha meteorológica simulada'}});
 });
@@ -52,14 +52,10 @@ if(!(await p.locator('#humorOptions').getByRole('button',{name:'Desanimado',exac
    !(await p.locator('#atividadeOptions .selected').getByText('Moderada').isVisible()))
   throw Error('O diário perdeu as respostas ao voltar de etapa');
 await p.locator('#diarioProximo').click();
-await p.locator('#diarioProximo').click();
 await p.locator('#diarioSalvar').click();
 if(!(await p.locator('#diarioErro').isVisible())) throw Error('O diário aceitou o envio sem resposta sobre sinais');
-await p.locator('#diarioVoltar').click();
 await p.locator('#atipicoOptions').getByRole('button',{name:'Não',exact:true}).click();
-await p.locator('#diarioProximo').click();
-await p.locator('#diarioMunicipio').fill('São Paulo');
-await p.locator('#diarioUF').selectOption('SP');
+if(await p.locator('#diarioMunicipio,#diarioUF').count())throw Error('Localidade ainda solicitada ao paciente');
 const saved=p.waitForResponse(r=>isSymptoms(r)&&r.request().method()==='POST'&&r.ok(),{timeout:45000});
 const inicioRegistro=performance.now();
 await p.getByRole('button',{name:'Concluir registro de sintomas',exact:true}).click();await saved;const tempoRegistroMs=Math.round(performance.now()-inicioRegistro);await p.locator('#page-inicio.active').waitFor({timeout:30000});
@@ -87,7 +83,7 @@ if(await p.locator('#sheetHumor').innerText()!==expected.mood ||
    await p.locator('#sheetAtividade').innerText()!==expected.activity_level)
   throw Error('Humor ou atividade física ausente no calendário após recarregar');
 report.push({id:simular?'CT44-persistencia':'CT25',status:'passed',expected,tempoRegistroMs});
-const x=added[0];const weather=['weather_temperature','weather_humidity','weather_pressure'].every(k=>typeof x[k]==='number'&&Number.isFinite(x[k]))&&!!x.weather_city&&Number.isFinite(Date.parse(x.weather_observed_at));
+const x=added[0];const weather=['weather_temperature','weather_humidity','weather_pressure'].every(k=>typeof x[k]==='number'&&Number.isFinite(x[k]))&&x.weather_city==='Brasília - DF'&&Number.isFinite(Date.parse(x.weather_observed_at));
 if(simular){
  const semMedicao=['weather_temperature','weather_humidity','weather_pressure','weather_city','weather_observed_at'].every(campo=>x[campo]==null);
  const avisoExibido=/Sintomas registrados/i.test(aviso)&&/Dados ambientais indisponíveis/i.test(aviso);

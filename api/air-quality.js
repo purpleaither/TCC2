@@ -1,5 +1,5 @@
 import {camposQualidadeAr} from "../data/ambiente.js";
-import {localizarMunicipio} from "../services/municipio.js";
+import {localidadeAmbiental} from "../services/localidade-ambiental.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({error:"Método não permitido"});
 
   try {
-    const {latitude,longitude}=await localizarMunicipio(req.query);
+    const {latitude,longitude}=localidadeAmbiental(req.query);
     const params = new URLSearchParams({latitude,longitude,current:camposQualidadeAr.join(",")});
     const resposta = await fetch("https://air-quality-api.open-meteo.com/v1/air-quality?" + params, {
       signal:AbortSignal.timeout(8000), headers:{Accept:"application/json"}

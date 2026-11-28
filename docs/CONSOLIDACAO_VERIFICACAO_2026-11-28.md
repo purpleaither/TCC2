@@ -26,4 +26,7 @@ Removidos 116 planos com marcador exato TESTE FICTICIO PW seguido de timestamp e
 
 ## Limitações
 
-IM01–IM06 permanecem pendentes de inspeção humana; conformidade integral WCAG/LGPD não demonstrada. A coleta de cabeçalhos não é uma asserção de segurança. Relatórios completos permanecem no artefato do Actions, sujeito a expiração; resumo permanente em [evidência complementar](../evidencias/auditoria-46165301177.json) e [evidência funcional](../evidencias/execucao-46165301167-1.json).
+IM01–IM06 estão fora do escopo por decisão posterior; conformidade integral WCAG/LGPD não demonstrada. A coleta de cabeçalhos não é uma asserção de segurança. Relatórios completos permanecem no artefato do Actions, sujeito a expiração; resumo permanente em [evidência complementar](../evidencias/auditoria-46165301177.json) e [evidência funcional](../evidencias/execucao-46165301167-1.json).
+
+## Limitação geográfica
+A coleta ambiental de novos registros é automática e restrita às coordenadas de referência de Brasília–DF (-15.7939, -47.8828), sem localização individual. Dados históricos não são alterados. A estimativa ambiental não equivale à exposição pessoal; não há bloqueio de acesso físico fora da cidade.

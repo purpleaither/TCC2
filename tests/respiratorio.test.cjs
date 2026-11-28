@@ -33,7 +33,7 @@ for (const dominio of ["musculoesqueletico", "respiratorio", "misto"]) {
     const contexto = {
       busy: false, user: {id: "paciente-ficticio"}, isAuthenticated: () => true, isProfessional: () => false,
       $: id => ({
-        dataset: {dominio}, value: id==="diarioMunicipio"?"São Paulo":id==="diarioUF"?"SP":muscular ? "4" : "",
+        dataset: {dominio}, value: muscular ? "4" : "",
         querySelector: () => id in notas ? {value: notas[id]} : muscular && id === "dorParadoComparacao" ? {value:"4"} : muscular && id === "dorMovimentoComparacao" ? {value:"6"} : null
       }),
       levels: ["Nenhuma", "Leve"], moods: ["Bem"], humorAtual: 0, atividadeAtual: 0,

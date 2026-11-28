@@ -4,15 +4,15 @@ import handler from '../../api/weather.js';
 
 async function consultar(t, fetchSimulado) {
   const headers = {};
-  t.mock.method(globalThis, 'fetch', async url => new URL(url).hostname.startsWith("geocoding-") ? Response.json({results:[{name:"São Paulo",admin1:"São Paulo",country_code:"BR",latitude:-23.55,longitude:-46.63}]}) : fetchSimulado(url));
+  t.mock.method(globalThis, 'fetch', async url => {const q=new URL(url).searchParams;assert.equal(q.get("latitude"),"-15.7939");assert.equal(q.get("longitude"),"-47.8828");return fetchSimulado(url)});
   const resposta = {
     setHeader(nome, valor) { headers[nome] = valor; },
     status(codigo) { this.codigo = codigo; return this; },
     json(corpo) { return { codigo: this.codigo, corpo }; },
   };
-  const resultado = await handler({ method: 'GET', query:{cidade:'São Paulo',uf:'SP'} }, resposta);
+  const resultado = await handler({ method: 'GET', query:{} }, resposta);
   assert.equal(headers['Cache-Control'], 'no-store');
-  assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(fetch.mock.callCount(), 1);
   return resultado;
 }
 
@@ -40,6 +40,7 @@ test('preserva índice UV zero quando o provedor retorna clima válido', async t
   });
   assert.equal(codigo,200);
   assert.equal(corpo.weather_uv_index,0);
+  assert.equal(corpo.weather_city,"Brasília - DF");
 });
 
-test("sem localidade não consulta provedor",async t=>{t.mock.method(globalThis,"fetch",()=>{throw Error("consulta indevida")});const r=await handler({method:"GET"},{setHeader(){},status(c){this.c=c;return this},json(){return this.c}});assert.equal(r,400);assert.equal(fetch.mock.callCount(),0)});
+test("localidade externa não consulta provedor",async t=>{t.mock.method(globalThis,"fetch",()=>{throw Error("consulta indevida")});const r=await handler({method:"GET",query:{cidade:"São Paulo",uf:"SP"}},{setHeader(){},status(c){this.c=c;return this},json(){return this.c}});assert.equal(r,400);assert.equal(fetch.mock.callCount(),0)});

@@ -1,11 +1,11 @@
-import {localizarMunicipio} from "../services/municipio.js";
+import {localidadeAmbiental} from "../services/localidade-ambiental.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Allow", "GET");
   if (req.method !== "GET") return res.status(405).json({error:"Método não permitido"});
   try {
-    const {cidade,latitude,longitude}=await localizarMunicipio(req.query);
+    const {cidade,latitude,longitude}=localidadeAmbiental(req.query);
     const params=new URLSearchParams({latitude,longitude,current:"temperature_2m,relative_humidity_2m,surface_pressure,uv_index",timeformat:"unixtime",timezone:"GMT"});
     const endpoint="https://api.open-meteo.com/v1/forecast?"+params;
     const response = await fetch(endpoint, {signal:AbortSignal.timeout(8000), headers:{Accept:"application/json"}});
