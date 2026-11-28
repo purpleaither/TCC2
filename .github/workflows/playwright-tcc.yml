@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 # Execucao conjunta dos testes na main
 concurrency:
-  group: verificacao-mvp
+  group: playwright-tcc-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   playwright:

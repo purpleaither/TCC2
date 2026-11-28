@@ -53,14 +53,14 @@ for (const dominio of ["musculoesqueletico", "respiratorio", "misto"]) {
       weatherColumnsAvailable: true,
       supabase: {from: tabela => {
         assert.equal(tabela, "symptom_records");
-        return {insert: async valor => {registro = valor; passos.push("salvar"); return {};}};
+        return {insert: valor => {registro = valor; passos.push("salvar"); return {select: campo => {assert.equal(campo,"id");return {single: async () => ({data:{id:"registro-ficticio"},error:null})};}};}};
       }},
       mostrarErroDiario: mensagem => { throw Error(mensagem); },
-      result: () => {}, loadPatientData: async () => passos.push("recarregar"),
+      result: reply => reply.data, mostrarOrientacoes: async (db,paciente,container,id) => {assert.equal(paciente,"paciente-ficticio");assert.equal(id,"registro-ficticio");passos.push("orientações");}, loadPatientData: async () => passos.push("recarregar"),
       navigate: () => passos.push("início"), message: () => {}, alert: () => passos.push("alerta")
     };
     await vm.runInNewContext(salvar + "\nsaveSymptoms()", contexto);
-    assert.deepEqual(passos, ["clima", "ar", "salvar", "recarregar", "início", ...(respiratorio ? ["alerta"] : [])]);
+    assert.deepEqual(passos, ["clima", "ar", "salvar", "recarregar", "início", "orientações", ...(respiratorio ? ["alerta"] : [])]);
     assert.equal(registro.pain_rest, muscular ? 4 : null);
     assert.equal(registro.pain_movement, muscular ? 6 : null);
     assert.equal(registro.stiffness, muscular ? "Leve" : null);

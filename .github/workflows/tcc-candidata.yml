@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event.pull_request.head.ref == 'feature/fisioterapia-respiratoria' && 'verificacao-respiratoria-isolada' || 'verificacao-mvp' }}
+  group: tcc-candidata-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

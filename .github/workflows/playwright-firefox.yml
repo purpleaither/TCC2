@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: verificacao-mvp
+  group: playwright-firefox-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
