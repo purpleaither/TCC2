@@ -1,3 +1,4 @@
+import { montarRegras, mostrarOrientacoes } from './services/regras-personalizadas.mjs';
 "use strict";
 
 import {criarGuiaAoArLivre} from "./services/outdoorGuide.js";
@@ -362,6 +363,10 @@ async function loadPatientData() {
   const version = ++patientLoadVersion;
   const selectedPatient = patientId;
   const professional = isProfessional();
+  const regrasContainer=document.getElementById('regrasPersonalizadas');
+  const orientacoesContainer=document.getElementById('orientacoesPersonalizadas');
+  if(regrasContainer){regrasContainer.replaceChildren();if(professional&&selectedPatient)montarRegras(supabase,selectedPatient,regrasContainer);}
+  if(orientacoesContainer){orientacoesContainer.replaceChildren();if(!professional&&selectedPatient)void mostrarOrientacoes(supabase,selectedPatient,orientacoesContainer);}
   plans=[];
   records=[];
   professionalWorkouts = undefined;
