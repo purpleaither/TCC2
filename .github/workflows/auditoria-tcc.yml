@@ -18,16 +18,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: auditoria-local-${{ github.ref }}
+  group: verificacao-mvp
   cancel-in-progress: false
 
 jobs:
   auditoria:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       TCC_EVIDENCIAS: test-results/auditoria
       CHROME_PATH: /usr/bin/google-chrome
+      NODE_PATH: ${{ github.workspace }}/tests/auditoria/node_modules
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,6 +68,36 @@ jobs:
             -v "$PWD/$TCC_EVIDENCIAS:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af \
             zap.sh -cmd -dir /tmp/zap-home -autorun /tmp/plano.yml
+      - name: Auditoria autenticada em tema escuro e Lighthouse por estado
+        if: always() && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+        run: |
+          falhou=0
+          TCC_TEMA=escuro node tests/auditoria/autenticada.mjs || falhou=1
+          for modo in mobile desktop; do
+            TCC_SNAPSHOT="$modo" node tests/auditoria/autenticada.mjs || falhou=1
+            TCC_TEMA=escuro TCC_SNAPSHOT="$modo" node tests/auditoria/autenticada.mjs || falhou=1
+          done
+          exit "$falhou"
+      - name: Desempenho operacional autenticado (três rodadas)
+        if: always() && !cancelled() && github.event_name != 'pull_request'
+        env:
+          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TCC_BASE_URL: https://tcc2-lime.vercel.app/
+        run: |
+          tests/auditoria/node_modules/.bin/playwright install chromium
+          mkdir -p test-results
+          node tests/auditoria/desempenho.mjs
+      - name: Conferir cabeçalhos públicos
+        if: always() && !cancelled()
+        run: node tests/auditoria/cabecalhos-vercel.mjs
       - name: Guardar resultados da execução
         if: always()
         uses: actions/upload-artifact@v4
