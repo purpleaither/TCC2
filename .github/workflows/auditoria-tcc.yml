@@ -8,6 +8,10 @@ on:
       - '*.js'
       - '*.css'
       - 'api/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/auditoria-tcc.yml'
   workflow_dispatch:
 
 permissions:
@@ -40,7 +44,7 @@ jobs:
       - name: CI-08 e CI-10, axe-core, teclado e larguras
         run: node tests/auditoria/interface.mjs
       - name: CI-08, telas autenticadas com contas fictícias
-        if: always() && !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
           TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
