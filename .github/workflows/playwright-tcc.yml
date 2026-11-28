@@ -90,7 +90,9 @@ jobs:
         run: |
           mv test-results/ci06-treino-historico.json test-results/ci06-chromium.json
           resultado=0
-          node tests/playwright-treino-historico.cjs || resultado=$?
+          firefox_home="$(mktemp -d)"
+          HOME="$firefox_home" node tests/playwright-treino-historico.cjs || resultado=$?
+          rm -rf "$firefox_home"
           mv test-results/ci06-treino-historico.json test-results/ci06-firefox.json
           exit "$resultado"
       - if: always() && !cancelled() && steps.publicacao.outcome == 'success'
