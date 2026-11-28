@@ -376,7 +376,14 @@ async function loadPatientData() {
     const exerciseFields = "id,exercise_name,exercise_source,external_id,series,repetitions,duration,frequency,instructions,position,indicacao_ar_livre";
     const queryPlans = fields => supabase.from("care_plans").select(fields)
       .eq("patient_id",selectedPatient).order("created_at",{ascending:false});
-    let planResponse = await queryPlans(planFields+",clinical_domain,plan_exercises("+exerciseFields+",domain,rest_seconds,inspiratory_hold_seconds)");
+    let workouts = supabase.from("workout_sessions")
+      .select(professional ? "completed_at,exercises" : "id,patient_id,completed_at,exercises", professional ? {} : {count: "exact"})
+      .eq("patient_id", selectedPatient).order("completed_at", { ascending: false }).limit(500);
+    if (professional) workouts = workouts.gte("completed_at", monitoringWeeks(90)[0].toISOString());
+    let [planResponse, workoutResponse] = await Promise.all([
+      queryPlans(planFields+",clinical_domain,plan_exercises("+exerciseFields+",domain,rest_seconds,inspiratory_hold_seconds)"),
+      workouts
+    ]);
     const supportsRespiratory = !isMissingColumnError(planResponse.error);
     if(!supportsRespiratory)planResponse=await queryPlans(planFields+",plan_exercises("+exerciseFields+")");
     const loadedPlans=result(planResponse)||[];
@@ -400,11 +407,6 @@ async function loadPatientData() {
       symptomsResponse=await querySymptoms();
     }
     const loadedRecords = result(symptomsResponse) || [];
-    let workouts = supabase.from("workout_sessions")
-      .select(professional ? "completed_at,exercises" : "id,patient_id,completed_at,exercises", professional ? {} : {count: "exact"})
-      .eq("patient_id", selectedPatient).order("completed_at", { ascending: false }).limit(500);
-    if (professional) workouts = workouts.gte("completed_at", monitoringWeeks(90)[0].toISOString());
-    const workoutResponse = await workouts;
     const sessions = workoutResponse.error ? [] : (workoutResponse.data || []);
     const oldestDates = !professional ? await Promise.all([
       earliestHistoryDate("symptom_records","recorded_at",loadedRecords,selectedPatient),

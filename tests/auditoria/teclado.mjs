@@ -10,8 +10,10 @@ export async function verificarTeclado(pagina, pasta) {
   await pagina.keyboard.press('Space');
   await pagina.locator('#page-sintomas.active').waitFor({ timeout: 5000 });
   const escala = pagina.locator('#dorParadoComparacao');
-  const menos = escala.getByRole('button', { name: 'Menos dor' });
-  const mesma = escala.getByRole('button', { name: 'A mesma dor' });
+  const menos = escala.getByRole('button', { name: '0', exact: true });
+  const mesma = escala.getByRole('button', { name: '1', exact: true });
+  await menos.waitFor({state:'visible',timeout:5000});
+  await mesma.waitFor({state:'visible',timeout:5000});
   await menos.focus();
   await pagina.keyboard.press('Tab');
   assert.equal(await mesma.evaluate(el => el === document.activeElement), true);

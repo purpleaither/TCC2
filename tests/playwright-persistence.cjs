@@ -37,13 +37,17 @@ if(await step('CT20-21',async()=>{await prof.locator('#page-planos-prof.active')
 if(!process.env.CT22_ONLY)await step('CT23',async()=>{await prof.reload();await prof.locator('#page-profissional.active').waitFor({timeout:30000});await selectPatient();await card().getByText(exercise,{exact:true}).waitFor()});
 if(!process.env.CT22_ONLY)await step('CT29',async()=>{
   phase='edicao-plano';
+  const tempos={}; let marco=performance.now();
+  const marcar=nome=>{tempos[nome]=Math.round(performance.now()-marco);marco=performance.now()};
   const series=patient.locator('.patient-exercise-card .patient-exercise-metric').filter({has:patient.getByText('Séries',{exact:true})}).locator('.patient-exercise-metric-value');
   await patient.reload();
   await patient.locator('#page-inicio.active').waitFor({timeout:30000});
   await showExercise(exercise);
   await series.waitFor();
   if((await series.innerText()).trim()!=='2')throw Error('Paciente não visualizou as 2 séries originais');
+  marcar('paciente-antes');
   await selectPatient();
+  marcar('selecionar-paciente');
   await card().getByRole('button',{name:'Editar',exact:true}).click();
   await prof.locator('#orientacoesPlanoProf').fill('Orientacao ficticia revisada PW');
   await prof.locator('#resumoExerciciosPlano').getByRole('button',{name:'Editar exercício',exact:true}).first().click();
@@ -51,16 +55,20 @@ if(!process.env.CT22_ONLY)await step('CT29',async()=>{
   await prof.getByRole('button',{name:'Concluir inserção',exact:true}).click();
   await prof.locator('#formPlanoProf button[type=submit]').click();
   await card().getByText('Orientacao ficticia revisada PW',{exact:true}).waitFor();
+  marcar('editar-salvar');
   await prof.reload();
   await prof.locator('#page-profissional.active').waitFor({timeout:30000});
   await selectPatient();
   await card().getByText('Orientacao ficticia revisada PW',{exact:true}).waitFor();
+  marcar('recarregar-profissional');
   phase='edicao-paciente';
   await patient.reload();
   await patient.locator('#page-inicio.active').waitFor({timeout:30000});
   await showExercise(exercise);
   await series.waitFor();
   if((await series.innerText()).trim()!=='3')throw Error('RF03: paciente não visualizou as 3 séries após a edição do plano');
+  marcar('recarregar-paciente');
+  console.log(JSON.stringify({caso:'CT29',tempos}));
 });
 if(!process.env.CT22_ONLY)await step('CT57',async()=>{
   await patient.reload();
