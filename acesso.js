@@ -77,9 +77,10 @@ function navigate(page) {
   else {
     if (page === "conta") page = isProfessional() ? "profissional" : "contatos";
     const allowed = isProfessional()
-      ? ["profissional","planos-prof","exercise-source-prof","exercise-bank-prof","editor-prof","registros-prof"]
+      ? ["profissional","planos-prof","exercise-source-prof","exercise-bank-prof","editor-prof","registros-prof","regras-prof"]
       : ["inicio","sintomas","historico","orientacoes","exercicios","contatos"];
     if(!allowed.includes(page)) page=homePage();
+    if(page==="regras-prof"&&!patientId)page="profissional";
   }
   if(!$("page-"+page).classList.contains("active")) {
     const flash=$("authFlash");
@@ -110,6 +111,10 @@ function navigate(page) {
     text("exercisebankStatus","Selecione os filtros e clique em Buscar.");
   }
   if(page==="registros-prof")renderProfessionalRecords();
+  if(page==="regras-prof"){
+    text("regrasPacienteNome",patients.find(p=>p.id===patientId)?.display_name??"");
+    montarRegras(supabase,patientId,$("regrasPersonalizadas"));
+  }
   if(page==="exercicios")renderPatientPlans();
   if(page==="exercicios")void refreshOutdoorGuide();
   if(page==="inicio")renderDailyAdvice();
@@ -178,6 +183,9 @@ function reset() {
   profile=null;
   patients=[];
   patientId=null;
+  $("regrasPersonalizadas").replaceChildren();
+  $("orientacoesPersonalizadas").replaceChildren();
+  $("orientacoesPersonalizadas").hidden=true;
   plans=[];
   respiratoryColumnsAvailable=false;
   environmentalColumnsAvailable=false;
@@ -365,8 +373,8 @@ async function loadPatientData() {
   const professional = isProfessional();
   const regrasContainer=document.getElementById('regrasPersonalizadas');
   const orientacoesContainer=document.getElementById('orientacoesPersonalizadas');
-  if(regrasContainer){regrasContainer.replaceChildren();if(professional&&selectedPatient)montarRegras(supabase,selectedPatient,regrasContainer);}
-  if(orientacoesContainer){orientacoesContainer.replaceChildren();if(!professional&&selectedPatient)void mostrarOrientacoes(supabase,selectedPatient,orientacoesContainer);}
+  if(regrasContainer)regrasContainer.replaceChildren();
+  if(orientacoesContainer){orientacoesContainer.hidden=true;orientacoesContainer.replaceChildren();if(!professional&&selectedPatient)void mostrarOrientacoes(supabase,selectedPatient,orientacoesContainer);}
   plans=[];
   records=[];
   professionalWorkouts = undefined;

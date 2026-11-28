@@ -35,6 +35,8 @@ const server=http.createServer((req,res)=>{
  window.mount();
  });
  const p=page.locator('#prof');
+ assert.equal(await p.getByLabel('Nome',{exact:true}).isVisible(),false);
+ await p.getByRole('button',{name:'Nova regra'}).click();
  await p.getByLabel('Nome',{exact:true}).fill('Regra fictícia');
  await p.getByLabel('SE - variável').selectOption('cough_level');
  assert.equal(await p.getByLabel('Valor',{exact:true}).locator('option').count(),4);

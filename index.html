@@ -359,6 +359,7 @@
 
     <h1 class="page-title">Aprender a cuidar</h1>
     <p class="page-subtitle">Educação Terapêutica do Paciente</p>
+    <section id="orientacoesPersonalizadas" aria-live="polite" hidden></section>
 
     <div class="card">
       <h2 class="card-title">Compreendendo a dor</h2>
@@ -520,7 +521,6 @@
   <!-- ===== PAINEL PROFISSIONAL DEMONSTRATIVO ===== -->
   <div class="page" id="page-profissional">
     <h1 class="card-title" id="profGreeting">Olá, fisioterapeuta</h1>
-    <section><h2>Regras personalizadas</h2><div id="regrasPersonalizadas"></div></section>
     <p class="card-text">Selecione um paciente vinculado para consultar registros e configurar planos terapêuticos individualizados.</p>
     <div class="form-group">
       <label class="form-label" for="pacienteProf">Paciente</label>
@@ -537,7 +537,19 @@
         <p class="card-text">Consulte os registros vinculados a este paciente.</p>
         <button class="btn" onclick="navegarPara('registros-prof')">Consultar registros</button>
       </div>
+      <div class="card">
+        <h2 class="card-title">Regras personalizadas</h2>
+        <p class="card-text">Configure condições e ações vinculadas ao diário deste paciente.</p>
+        <button class="btn" onclick="navegarPara('regras-prof')">Gerenciar regras</button>
+      </div>
     </div>
+  </div>
+
+  <div class="page" id="page-regras-prof">
+    <h1 class="page-title">Regras personalizadas</h1>
+    <p class="page-subtitle" id="regrasPacienteNome"></p>
+    <div id="regrasPersonalizadas"></div>
+    <button type="button" class="btn btn-outline" onclick="navegarPara('profissional')">Voltar</button>
   </div>
 
   <!-- ===== PLANOS DO FISIOTERAPEUTA ===== -->
@@ -682,7 +694,6 @@
     <button type="button" class="btn btn-outline" onclick="navegarPara('profissional')">Voltar</button>
   </div>
 
-  <section id="orientacoesPersonalizadas" aria-live="polite"></section>
   </main>
 </div><!-- Fim de .app -->
 
