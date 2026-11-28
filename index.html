@@ -146,11 +146,12 @@
 
     <h1 class="page-title">Registrar como me sinto</h1>
     <p class="page-subtitle" id="diarioEtapa">Etapa 1 de 3</p>
+    <p class="card-text-small">Em caso de piora importante, entre em contato com seu fisioterapeuta ou procure atendimento.</p>
 
     <section class="card" data-etapa-diario="musculoesqueletico" aria-labelledby="dorParadoComparacaoTitulo">
       <!-- Dor quando você ficou parado -->
       <div class="pain-scale">
-        <h2 class="choices-label" id="dorParadoComparacaoTitulo" tabindex="-1" aria-describedby="diarioEtapa">Qual a intensidade da dor em repouso?</h2>
+        <h2 class="choices-label" id="dorParadoComparacaoTitulo" tabindex="-1" aria-describedby="diarioEtapa">Qual a intensidade da dor em repouso? (0 = nenhuma dor; 10 = pior dor imaginável)</h2>
         <div class="choices-options pain-numeric" id="dorParadoComparacao" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px" role="group" aria-labelledby="dorParadoComparacaoTitulo">
           <button type="button" class="choice-btn" value="0" aria-pressed="false" onclick="selecionar('dorParadoComparacao', 0)">0</button>
           <button type="button" class="choice-btn" value="1" aria-pressed="false" onclick="selecionar('dorParadoComparacao', 1)">1</button>
@@ -169,7 +170,7 @@
 
       <!-- Dor ao se mexer -->
       <div class="pain-scale">
-        <p class="choices-label" id="dorMovimentoComparacaoTitulo">Qual a intensidade da dor durante o movimento?</p>
+        <p class="choices-label" id="dorMovimentoComparacaoTitulo">Qual a intensidade da dor durante o movimento? (0 = nenhuma dor; 10 = pior dor imaginável)</p>
         <div class="choices-options pain-numeric" id="dorMovimentoComparacao" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px" role="group" aria-labelledby="dorMovimentoComparacaoTitulo">
           <button type="button" class="choice-btn" value="0" aria-pressed="false" onclick="selecionar('dorMovimentoComparacao', 0)">0</button>
           <button type="button" class="choice-btn" value="1" aria-pressed="false" onclick="selecionar('dorMovimentoComparacao', 1)">1</button>

@@ -44,7 +44,7 @@ const server=http.createServer((req,res)=>{
  await p.getByLabel('Valor',{exact:true}).selectOption('2');
  await p.getByLabel('ENTÃO - ação').selectOption('orientacao');
  await p.getByLabel('Conteúdo').fill('Orientação fictícia');
- page.once('dialog',d=>d.accept('2'));
+ await p.getByLabel('Valor fictício para simulação').selectOption('2');
  await p.getByRole('button',{name:'Simular'}).click();
  await p.getByText('Condição atendida',{exact:true}).waitFor();
  await p.getByRole('button',{name:'Criar regra desativada'}).click();

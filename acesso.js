@@ -1432,7 +1432,7 @@ function configurarDiarioRespiratorio(){
   for(const [campo, rotulo, maximo] of medidasAtivas()){
     const etapa=el(misto?"div":"section",undefined,misto?"choices":"card");
     if(!misto)etapa.dataset.etapaDiario="respiratorio";
-    const titulo=el(misto?"p":"h2",rotulo,"choices-label");
+    const titulo=el(misto?"p":"h2",maximo===10?rotulo+" (0 = nenhuma falta de ar; 10 = falta de ar máxima)":rotulo,"choices-label");
     titulo.id=campo+"Titulo";
     if(!misto){
       titulo.tabIndex=-1;
@@ -1444,7 +1444,6 @@ function configurarDiarioRespiratorio(){
     grupo.setAttribute("role","group");
     grupo.setAttribute("aria-labelledby",titulo.id);
     etapa.append(titulo);
-    if(maximo===10)etapa.append(el("p","Escala de Borg Modificada: 0 = nenhuma falta de ar; 10 = falta de ar máxima.","card-text"));
     for(let nota=0;nota<=maximo;nota++){
       const botao=el("button",maximo===10?String(nota):niveisRespiratorios[nota],"choice-btn");
       botao.type="button";

@@ -25,6 +25,7 @@ export function montarRegras(db, paciente, container) {
  form.className='card';form.hidden=true;status.className='card-text-small';historico.className='card monitoring-topic';historico.append(el('summary','Histórico de execução'),eventosLista);
  const nova=el('button','Nova regra');nova.type='button';nova.className='btn';nova.onclick=()=>{limparEdicao();form.hidden=false;cancelar.hidden=false;nome.focus();};
  status.setAttribute('role','status');
+ const simValor=el('select');
  const campo=el('select'), operador=el('select'), valor=el('select'), nome=el('input'), acao=el('select'), conteudo=el('textarea');
  const opts=(s,items)=>{s.replaceChildren(...items.map(([v,t])=>{const o=el('option',t);o.value=v;return o;}));};
  const label=(t,n)=>{const l=el('label',t);l.className='form-label';n.className='form-input';n.setAttribute('aria-label',t);l.append(n);const g=el('div');g.className='form-group';g.append(l);form.append(g);};
@@ -32,17 +33,20 @@ export function montarRegras(db, paciente, container) {
  opts(campo,Object.entries(campos).map(([k,v])=>[k,v[0]]));
  opts(acao,[['mensagem','Mensagem'],['orientacao','Orientação'],['alerta','Alerta profissional']]);
  function atualizar(){const c=campos[campo.value][1];opts(operador,[['eq','Igual'],['ne','Diferente'],...(!c?[['gt','Maior'],['gte','Maior ou igual'],['lt','Menor'],['lte','Menor ou igual']]:[])]);opts(valor,(c||Array.from({length:(campos[campo.value][2]??10)+1},(_,i)=>i)).map(v=>[v,campos[campo.value][2]===3?['Ausente','Leve','Moderada','Intensa'][v]:String(v)]));}
- campo.onchange=atualizar;atualizar();
+ const atualizarCampos=()=>{atualizar();simValor.replaceChildren(...Array.from(valor.options,o=>o.cloneNode(true)));};
+ campo.onchange=atualizarCampos;atualizarCampos();
+ const aviso=el('p','A condição utiliza o valor registrado no diário do dia. Estas regras não são protocolos validados.');aviso.className='card-text';form.append(aviso);
  label('Nome',nome);label('SE - variável',campo);label('Condição',operador);label('Valor',valor);label('ENTÃO - ação',acao);label('Conteúdo',conteudo);
  const salvar=el('button','Criar regra desativada');salvar.type='submit';salvar.className='btn';form.append(salvar);
  let editando=null;
  const cancelar=el('button','Cancelar edição');cancelar.type='button';cancelar.className='btn btn-outline';cancelar.hidden=true;form.append(cancelar);
- function limparEdicao(){editando=null;form.reset();atualizar();salvar.textContent='Criar regra desativada';cancelar.hidden=true;form.hidden=true;}
+ function limparEdicao(){editando=null;form.reset();atualizarCampos();salvar.textContent='Criar regra desativada';cancelar.hidden=true;form.hidden=true;}
  cancelar.onclick=()=>{limparEdicao();status.textContent='Edição cancelada.';};
- function editar(r){form.hidden=false;editando=r;nome.value=r.nome;campo.value=r.campo;atualizar();operador.value=r.operador;valor.value=String(r.valor);acao.value=r.acao;conteudo.value=r.conteudo;salvar.textContent='Salvar edição';cancelar.hidden=false;status.textContent='A regra ficará desativada após salvar. Revise e ative novamente.';nome.focus();}
+ function editar(r){form.hidden=false;editando=r;nome.value=r.nome;campo.value=r.campo;atualizarCampos();operador.value=r.operador;valor.value=String(r.valor);acao.value=r.acao;conteudo.value=r.conteudo;salvar.textContent='Salvar edição';cancelar.hidden=false;status.textContent='A regra ficará desativada após salvar. Revise e ative novamente.';nome.focus();}
+ label('Valor fictício para simulação',simValor);
  const sim=el('button','Simular');sim.type='button';sim.className='btn btn-outline';form.append(sim);
  const regra=()=>({nome:nome.value,campo:campo.value,operador:operador.value,valor:campos[campo.value][1]?valor.value:Number(valor.value),acao:acao.value,conteudo:conteudo.value,patient_id:paciente});
- sim.onclick=()=>{const r=regra();const v=prompt('Valor fictício para simulação');if(v!==null)status.textContent=avaliar(r,campos[r.campo][1]?v:v.trim()===''?null:Number(v))?'Condição atendida':'Condição não atendida';};
+ sim.onclick=()=>{const r=regra();const v=simValor.value;status.textContent=avaliar(r,campos[r.campo][1]?v:Number(v))?'Condição atendida':'Condição não atendida';};
  async function carregar(){
  const {data,error}=await db.from('personalized_rules').select('*').eq('patient_id',paciente);
  if(error){status.textContent='Regras indisponíveis.';return;}
