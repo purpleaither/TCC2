@@ -24,7 +24,7 @@ async function showExercise(name){
   throw Error('Exercício fictício não encontrado');
 }
 function card(){return prof.locator('#listaPlanosProf .card').filter({has:prof.getByText(title,{exact:true})})}
-async function selectPatient(){await nav(prof,'planos-prof');await prof.locator('#pacientePlanoProf').selectOption(patientId);await prof.waitForTimeout(1500)}
+async function selectPatient(){await nav(prof,'planos-prof');await prof.locator('#pacientePlanoProf').evaluate(async (select,id)=>{if(!Array.from(select.options).some(o=>o.value===id))throw Error('Paciente não disponível');select.value=id;await window.trocarPacientePlanoProf()},patientId)}
 (async()=>{browser=await browserType.launch();try{
 patient=await login('PACIENTE','inicio');prof=await login('FISIO','profissional');
 prof.on('request',r=>{const u=new URL(r.url());if(u.pathname==='/api/exercisebank')network.push({phase,endpoint:u.pathname,method:r.method(),event:'request'})});prof.on('requestfailed',r=>{const u=new URL(r.url());if(u.pathname==='/api/exercisebank')network.push({phase,endpoint:u.pathname,event:'requestfailed',error:r.failure()?.errorText})});prof.on('response',r=>{const u=new URL(r.url());if(u.pathname==='/api/exercisebank'||/\/rest\/v1\/(care_plans|plan_exercises)$/.test(u.pathname))network.push({phase,endpoint:u.pathname,method:r.request().method(),status:r.status(),retryAfter:r.headers()['retry-after']||null})});

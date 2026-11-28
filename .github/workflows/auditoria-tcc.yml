@@ -12,6 +12,12 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/auditoria-tcc.yml'
+      - 'tests/auditoria/**'
+      - 'tests/playwright-*.cjs'
+      - '*.html'
+      - '*.js'
+      - '*.css'
+      - 'api/**'
   workflow_dispatch:
 
 permissions:

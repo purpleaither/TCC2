@@ -20,10 +20,11 @@ for (let rodada = 1; rodada <= 3; rodada++) {
   for (const [indice, [, script, arquivo, id, campo,, falha]] of operacoes.entries()) {
     if (!executados.has(arquivo)) {
       await writeFile('test-results/' + arquivo + '.json', '{}');
-      spawnSync(process.execPath, ['tests/playwright-' + script + '.cjs'], {
+      const execucao = spawnSync(process.execPath, ['tests/playwright-' + script + '.cjs'], {
         env: { ...process.env, TCC_SERIE_DESEMPENHO: '1', TCC_CLIMA_FALHA: falha ? '1' : '0' },
-        stdio: 'ignore', timeout: 120000,
+        encoding: 'utf8', timeout: 120000, maxBuffer: 8 * 1024 * 1024,
       });
+      console.log(JSON.stringify({rodada, arquivo, status: execucao.status, sinal: execucao.signal, erro: execucao.error?.code ?? null}));
       executados.add(arquivo);
     }
     const bruto = JSON.parse(await readFile('test-results/' + arquivo + '.json', 'utf8'));
@@ -43,7 +44,8 @@ for (const c of casos) {
 }
 await writeFile(pasta + '/desempenho-operacoes.json', JSON.stringify({
   commit: await readFile(pasta + '/commit.txt', 'utf8').then(x => x.trim()),
-  navegador: versao, ambiente: 'Ubuntu 24.04, loopback e APIs reais', rede: 'Runner GitHub sem throttling',
+  navegador: versao, ambiente: 'Ubuntu 24.04, aplicação publicada e APIs reais', rede: 'Runner GitHub sem throttling',
   cache: 'Novo Chromium por script, cache padrão dentro da operação', casos,
 }, null, 2));
+console.log(JSON.stringify(casos, null, 2));
 if (casos.some(c => c.estado !== 'aprovado')) process.exitCode = 1;
