@@ -554,9 +554,9 @@ const exerciseMetricHelp = {
 
 let eventosTreino=null;
 async function consultarAdaptacoes(paciente){
-  const {data,error}=await supabase.from("personalized_rule_events").select("*")
+  const {data,error}=await supabase.from("adaptacoes_treino_vigentes").select("*")
     .eq("patient_id",paciente).eq("data_referencia",dataBrasilia())
-    .in("acao",["substituir_exercicio","suspender_exercicio","suspender_treino"]).is("invalidated_at",null);
+    .in("acao",["substituir_exercicio","suspender_exercicio","suspender_treino"]).is("invalidated_at",null).order("id");
   return error?null:(data||[]);
 }
 function treinoAdaptado(eventos=eventosTreino){
