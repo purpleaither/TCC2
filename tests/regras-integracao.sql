@@ -107,6 +107,35 @@ insert into personalized_rules(patient_id,nome,campo,operador,valor,acao,conteud
 ('00000000-0000-0000-0000-000000000002','Suspensão SQL','pain_rest','gte','8','suspender_exercicio','Teste fictício','20000000-0000-0000-0000-000000000001');
 insert into personalized_rules(patient_id,nome,campo,operador,valor,acao,conteudo) values
 ('00000000-0000-0000-0000-000000000002','Integral SQL','pain_rest','gte','8','suspender_treino','Teste fictício');
+-- AUD-06: requisições diretas como fisioterapeuta autenticado.
+do $aud06$
+declare base jsonb; invalida jsonb;
+begin
+ select prescricao_alternativa into strict base from personalized_rules where nome='Substituição SQL';
+ for invalida in select v from (values
+ (base || '{"series":32768}'::jsonb),
+ (base || '{"series":0}'::jsonb),
+ (base || '{"series":1.5}'::jsonb),
+ (base || '{"series":"2"}'::jsonb),
+ (base || '{"repetitions":8}'::jsonb),
+ (base || '{"duration":{}}'::jsonb),
+ (base || '{"frequency":false}'::jsonb),
+ (base || '{"instructions":" "}'::jsonb),
+ (base - 'frequency'),
+ (base - 'repetitions' - 'duration'),
+ (base || '{"repetitions":" ","duration":" "}'::jsonb)
+ ) as casos(v) loop
+ begin
+ update personalized_rules set prescricao_alternativa=invalida where nome='Substituição SQL';
+ raise exception 'AUD-06: prescrição inválida aceita: %',invalida using errcode='XX000';
+ exception when check_violation or raise_exception then null;
+ end;
+ end loop;
+ if (select prescricao_alternativa from personalized_rules where nome='Substituição SQL') is distinct from base then raise exception 'AUD-06: prescrição alterada';end if;
+ if not private.prescricao_alternativa_valida(base || '{"series":32767}'::jsonb) or not private.prescricao_alternativa_valida((base-'repetitions') || '{"duration":"10 s"}'::jsonb) then raise exception 'AUD-06: prescrição válida rejeitada';end if;
+ raise notice 'AUD-06: aprovado';
+end
+$aud06$;
 update personalized_rules set ativa=true where nome='Substituição SQL';
 do $$begin
  if not exists(select 1 from personalized_rules where nome='Substituição SQL' and ativa and exercicio_alternativo->>'exercise_name'='Alternativo') then raise exception 'Substituição não ativada'; end if;
