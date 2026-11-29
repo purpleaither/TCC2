@@ -1482,9 +1482,13 @@ async function deletePlan(id,botao){
     const excluidos=result(await supabase.from("care_plans").delete().eq("id",id).select("id"));
     if(!excluidos?.some(p=>p.id===id))throw Error("Plano não excluído");
     if(user?.id!==profissional||patientId!==paciente)return;
+    const restantes=result(await supabase.from("care_plans").select("id").eq("patient_id",paciente));
+    if(restantes.some(p=>p.id===id))throw Error("Plano ainda presente");
+    if(user?.id!==profissional||patientId!==paciente)return;
+    patientLoadVersion++;
     plans=plans.filter(p=>p.id!==id);
-    clearPlanForm();
     renderProfessionalPlans();
+    renderProfessionalRecords();
     message("Plano excluído.");
   }catch(err){
     if(user?.id===profissional&&patientId===paciente)message("Não foi possível excluir o plano.",true);
