@@ -110,3 +110,32 @@ create trigger zzz_prevenir_conflitos before insert or update on public.personal
 
 -- 20261129191334 liberar_ativacao_regras_adaptativas
 alter table public.personalized_rules drop constraint regras_adaptacao_ativacao_preventiva;
+
+-- AUD-01: validar identidade e prescrição no servidor, sem confiar no JSON do cliente.
+create or replace function private.proteger_conclusao_adaptada() returns trigger language plpgsql security invoker set search_path='' as $$
+declare e record; item jsonb; original_id text; prescricao jsonb; chave text; tem_adaptacao boolean;
+begin
+ select exists(select 1 from public.personalized_rule_events where patient_id=new.patient_id and invalidated_at is null and data_referencia=(now() at time zone 'America/Sao_Paulo')::date and acao in ('suspender_treino','suspender_exercicio','substituir_exercicio')) into tem_adaptacao;
+ if not tem_adaptacao then return new; end if;
+ if exists(select 1 from public.personalized_rule_events where patient_id=new.patient_id and invalidated_at is null and data_referencia=(now() at time zone 'America/Sao_Paulo')::date and acao='suspender_treino') then raise exception 'Treino suspenso hoje'; end if;
+ for item in select value from jsonb_array_elements(new.exercises) loop
+  if item->>'exercise_id' is null then raise exception 'Identificação do exercício obrigatória para treino adaptado'; end if;
+  original_id:=coalesce(item->>'exercicio_original_id',item->>'exercise_id');
+  for e in select * from public.personalized_rule_events where patient_id=new.patient_id and invalidated_at is null and data_referencia=(now() at time zone 'America/Sao_Paulo')::date and acao in ('suspender_exercicio','substituir_exercicio') loop
+   if e.acao='suspender_exercicio' and (item->>'exercise_id'=e.exercicio_alvo_id::text or original_id=e.exercicio_alvo_id::text) then raise exception 'Exercício suspenso hoje'; end if;
+   if e.acao='substituir_exercicio' and item->>'exercise_id'=e.exercicio_alvo_id::text then raise exception 'Exercício original substituído hoje'; end if;
+  end loop;
+  if item->>'exercicio_original_id' is not null or item->>'evento_regra_id' is not null then
+   select * into e from public.personalized_rule_events where patient_id=new.patient_id and invalidated_at is null and data_referencia=(now() at time zone 'America/Sao_Paulo')::date and acao='substituir_exercicio' and id::text=item->>'evento_regra_id' and exercicio_alvo_id::text=original_id and exercicio_alternativo_id::text=item->>'exercise_id';
+   if not found then raise exception 'Substituição incompatível'; end if;
+   if item->>'exercise_name' is distinct from e.exercicio_alternativo->>'exercise_name' then raise exception 'Identidade alternativa incompatível'; end if;
+   prescricao:=e.prescricao_alternativa;
+   foreach chave in array array['series','repetitions','duration','frequency','instructions'] loop
+    if nullif(item->>chave,'') is distinct from nullif(prescricao->>chave,'') then raise exception 'Prescrição alternativa incompatível'; end if;
+   end loop;
+  else
+   if not exists(select 1 from public.plan_exercises x join public.care_plans p on p.id=x.plan_id where p.patient_id=new.patient_id and x.id::text=item->>'exercise_id' and x.exercise_name=item->>'exercise_name') then raise exception 'Exercício fora do plano'; end if;
+  end if;
+ end loop;
+ return new;
+end $$;
