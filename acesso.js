@@ -1,7 +1,7 @@
 import { dataBrasilia, aplicarSubstituicoes, registrarExercicioRealizado } from './services/substituicao-exercicio.mjs';
 import { aplicarSuspensoes } from './services/suspensao-exercicio.mjs';
 import { aplicarSuspensaoTreino } from './services/suspensao-treino.mjs';
-import { montarRegras, mostrarOrientacoes } from './services/regras-personalizadas.mjs';
+import { montarRegras, mostrarOrientacoes, mostrarAdaptacoesDiario } from './services/regras-personalizadas.mjs';
 "use strict";
 
 import {criarGuiaAoArLivre} from "./services/outdoorGuide.js";
@@ -584,6 +584,8 @@ async function atualizarAdaptacoesHoje(forcar=false){
   if(JSON.stringify(atual)!==JSON.stringify(eventosTreino)){
     eventosTreino=atual;currentPatientExercise=0;workoutCompletedInView=false;
     renderPatientPlans();
+    const painel=$("orientacoesPersonalizadas");
+    if(painel?.querySelector('[data-adaptacoes-diario]'))mostrarAdaptacoesDiario(painel,eventosTreino,patientExerciseAssignments().map(x=>x.exercise),dataBrasilia());
   }
 }
 async function consultarAdaptacoes(paciente){
@@ -1606,7 +1608,7 @@ async function saveSymptoms(){
     await loadPatientData();
     if(user !== paciente)return;
     navigate("inicio");
-    await mostrarOrientacoes(supabase,paciente.id,$("orientacoesPersonalizadas"),registroSalvo.id);
+    await apresentarResultadoDiario(paciente,registroSalvo.id);
     message(!associarClima ? "Sintomas registrados. Dados ambientais indisponíveis para Brasília." : "Sintomas registrados.");
     if(respiratorio.dyspnea_rest>=7)alert(avisoFaltaDeAr);
     else if(atipico===1)
@@ -1615,6 +1617,13 @@ async function saveSymptoms(){
   finally{busy=false;}
 }
 
+
+async function apresentarResultadoDiario(paciente,registroId){
+ const container=$("orientacoesPersonalizadas");
+ try{await mostrarOrientacoes(supabase,paciente.id,container,registroId);}catch{}
+ if(user!==paciente)return;
+ mostrarAdaptacoesDiario(container,eventosTreino,patientExerciseAssignments().map(x=>x.exercise),dataBrasilia());
+}
 
 let sampleList=null,loadingSample=false;
 async function ebCall(opts={}){
@@ -2221,6 +2230,9 @@ function abrirCorrecaoRegistro(id){
       if(user!==paciente)return;
       dialog.close();fecharClimaSheet();
       await loadPatientData();
+      if(user!==paciente)return;
+      navigate("inicio");
+      await apresentarResultadoDiario(paciente,id);
       message("Registro corrigido. A versão anterior foi preservada.");
       if(alteracoes.dyspnea_rest>=7)alert(avisoFaltaDeAr);
     }catch{
