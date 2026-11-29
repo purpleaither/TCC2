@@ -18,8 +18,10 @@ export function validarSubstituicao(regra, exercicios) {
   }
   if (original.id === alternativo.id) throw new Error('Selecione um exercício diferente.');
   const p = regra.prescricao_alternativa;
-  if (!p || !Number.isInteger(p.series) || p.series < 1 ||
-      !p.frequency?.trim() || !p.instructions?.trim() ||
+  if (!p || !Number.isInteger(p.series) || p.series < 1 || p.series > 32767 ||
+      ['repetitions','duration'].some(k=>p[k]!=null&&typeof p[k]!=='string') ||
+      typeof p.frequency!=='string' || typeof p.instructions!=='string' ||
+      !p.frequency.trim() || !p.instructions.trim() ||
       (!p.repetitions?.trim() && !p.duration?.trim())) {
     throw new Error('Defina a prescrição do exercício alternativo.');
   }
