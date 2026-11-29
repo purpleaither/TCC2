@@ -95,3 +95,24 @@ export async function mostrarOrientacoes(db,paciente,container,registroId){
  container.replaceChildren();container.hidden=false;container.className='card';const heading=document.createElement('h2');heading.className='card-title';heading.textContent='Orientações do fisioterapeuta';container.append(heading);
  for(const e of data){const p=document.createElement('p');p.className='card-text';p.textContent=e.conteudo+' ('+new Date(e.executed_at).toLocaleString('pt-BR')+')';container.append(p);}
 }
+
+export function mostrarAdaptacoesDiario(container,eventos,exercicios,dia){
+ let painel=container.querySelector('[data-adaptacoes-diario]');
+ if(!painel){painel=document.createElement('section');painel.dataset.adaptacoesDiario='';painel.className='card';painel.setAttribute('aria-live','polite');container.append(painel);}
+ painel.replaceChildren();
+ const adicionar=(tag,texto)=>{const n=document.createElement(tag);n.textContent=texto;painel.append(n);};
+ if(eventos===null){adicionar('p','Não foi possível verificar as adaptações do treino de hoje. Consulte a tela de exercícios antes de iniciar.');container.hidden=false;return;}
+ const vigentes=eventos.filter(e=>!e.invalidated_at&&e.data_referencia===dia&&['substituir_exercicio','suspender_exercicio','suspender_treino'].includes(e.acao));
+ if(!vigentes.length){painel.remove();container.hidden=!container.children.length;return;}
+ container.hidden=false;
+ adicionar('h2','Adaptações do treino de hoje');
+ adicionar('p','Condutas previamente definidas pelo seu fisioterapeuta, válidas até 23h59 de Brasília ou até uma correção do diário alterar a condição.');
+ for(const e of vigentes){
+ const original=exercicios.find(x=>x.id===e.exercicio_alvo_id)?.exercise_name||'Exercício do plano';
+ if(e.acao==='suspender_treino')adicionar('h3','Treino suspenso hoje');
+ else if(e.acao==='suspender_exercicio')adicionar('h3',original+' - Suspenso hoje');
+ else {adicionar('h3',original+' - Substituído por '+(e.exercicio_alternativo?.exercise_name||'exercício alternativo'));const p=e.prescricao_alternativa||{};for(const [k,label] of [['series','Séries'],['repetitions','Repetições'],['duration','Duração'],['frequency','Frequência'],['rest_seconds','Descanso (segundos)'],['inspiratory_hold_seconds','Sustento inspiratório (segundos)'],['instructions','Instruções']])if(p[k]!=null&&p[k]!=='')adicionar('p',label+': '+p[k]);}
+ if(e.conteudo)adicionar('p',e.conteudo);
+ }
+ adicionar('p','Em caso de piora importante, entre em contato com seu fisioterapeuta ou procure atendimento.');
+}
