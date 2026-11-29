@@ -29,3 +29,14 @@ test('suspensão integral impede conclusão',()=>{assert.equal(validarSuspensaoT
 test('variáveis restritas nas três ações',()=>{for(const campo of ['mood','activity_level','airway_dryness']){assert.throws(()=>validarSubstituicao({...sub,campo},plano));assert.throws(()=>validarSuspensao({...susp,campo},plano));assert.throws(()=>validarSuspensaoTreino({...total,campo}));}});
 test('prescrição incompleta e alvo inválido',()=>{assert.throws(()=>validarSubstituicao({...sub,prescricao_alternativa:{}},plano));assert.throws(()=>validarSuspensao({...susp,exercicio_alvo_id:'x'},plano));assert.throws(()=>validarSuspensaoTreino({...total,exercicio_alvo_id:'a'}));});
 test('conflitos não escolhem conduta',()=>{assert.throws(()=>aplicarSubstituicoes(plano,[sub,{...sub,id:'ev4'}],agora));assert.throws(()=>aplicarSuspensoes(aplicarSubstituicoes(plano,[sub],agora),[susp],agora));});
+
+const aud04={...sub,exercicio_alternativo:{...sub.exercicio_alternativo,rest_seconds:90,inspiratory_hold_seconds:12}};
+const aud04Prescrito={...aud04,prescricao_alternativa:{...sub.prescricao_alternativa,rest_seconds:30,inspiratory_hold_seconds:4}};
+const aud04Aplicar=e=>aplicarSubstituicoes(plano,[e],agora)[0];
+test('AUD-04A - descanso não herdado',()=>assert.equal(aud04Aplicar(aud04).rest_seconds,null));
+test('AUD-04B - sustento não herdado',()=>assert.equal(aud04Aplicar(aud04).inspiratory_hold_seconds,null));
+test('AUD-04C - descanso prescrito',()=>assert.equal(aud04Aplicar(aud04Prescrito).rest_seconds,30));
+test('AUD-04D - sustento prescrito',()=>assert.equal(aud04Aplicar(aud04Prescrito).inspiratory_hold_seconds,4));
+for(const [id,invalidos] of [['E',[-1]],['F',[1.5,'30',2147483648]]])test('AUD-04'+id+' - tempos inválidos',()=>{for(const k of ['rest_seconds','inspiratory_hold_seconds'])for(const v of invalidos)assert.throws(()=>validarSubstituicao({...aud04,prescricao_alternativa:{...sub.prescricao_alternativa,[k]:v}},plano));});
+test('AUD-04H - plano preservado',()=>{const p=[{...plano[0],rest_seconds:60,inspiratory_hold_seconds:8}];const antes=JSON.stringify(p);aplicarSubstituicoes(p,[aud04Prescrito],agora);assert.equal(JSON.stringify(p),antes);assert.equal(aud04.exercicio_alternativo.rest_seconds,90);});
+test('AUD-04I - registro dos tempos prescritos',()=>{const x=registrarExercicioRealizado(aud04Aplicar(aud04Prescrito));assert.equal(x.rest_seconds,30);assert.equal(x.inspiratory_hold_seconds,4);const y=registrarExercicioRealizado(aud04Aplicar(aud04));assert.equal(y.rest_seconds,null);assert.equal(y.inspiratory_hold_seconds,null);});
