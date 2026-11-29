@@ -1,0 +1,41 @@
+name: Reteste de acessibilidade
+on:
+  push:
+    branches: [main, regras-treino-diario]
+    paths:
+      - index.html
+      - style.css
+      - preferencias.js
+      - tests/auditoria/preferencias.mjs
+      - tests/auditoria/interface.mjs
+      - .github/workflows/acessibilidade.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acessibilidade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TCC_BASE_URL: http://127.0.0.1:8765/
+      TCC_EVIDENCIAS: test-results/auditoria
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix tests/auditoria
+      - run: tests/auditoria/node_modules/.bin/playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/tcc-acessibilidade.log 2>&1 &
+          curl --retry 10 --retry-connrefused --fail --silent "$TCC_BASE_URL" > /dev/null
+      - name: CI-08 e CI-10
+        run: node tests/auditoria/interface.mjs
+      - name: CT48 a CT51 - preferências e botão compacto
+        if: always()
+        run: node tests/auditoria/preferencias.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acessibilidade-${{ github.run_id }}
+          path: test-results/auditoria/
