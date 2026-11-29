@@ -130,7 +130,19 @@ do $$declare e record;begin
  insert into workout_sessions(patient_id,exercises) values(auth.uid(),'[{"exercise_id":"20000000-0000-0000-0000-000000000001","exercise_name":"Original"}]');
  raise exception 'Original indevidamente permitido';
  exception when raise_exception then if sqlerrm<>'Exercício original substituído hoje' then raise;end if;end;
- insert into workout_sessions(patient_id,exercises) values(auth.uid(),jsonb_build_array(jsonb_build_object('exercise_id',e.exercicio_alternativo_id,'exercise_name','Alternativo','exercicio_original_id',e.exercicio_alvo_id,'evento_regra_id',e.id,'series',2)));
+ begin
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),jsonb_build_array(jsonb_build_object('exercise_id',e.exercicio_alternativo_id,'exercise_name','Alternativo','exercicio_original_id',e.exercicio_alvo_id,'evento_regra_id',e.id,'series',2,'repetitions','8','frequency','1 vez','instructions','Teste') || '{"series":99}'::jsonb));
+ raise exception 'Prescrição manipulada permitida';
+ exception when raise_exception then if sqlerrm<>'Prescrição alternativa incompatível' then raise;end if;end;
+ begin
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),'[{"exercise_id":"ffffffff-ffff-ffff-ffff-ffffffffffff","exercise_name":"Original"}]');
+ raise exception 'Identificador fictício permitido';
+ exception when raise_exception then if sqlerrm<>'Exercício fora do plano' then raise;end if;end;
+ begin
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),jsonb_build_array(jsonb_build_object('exercise_id',e.exercicio_alternativo_id,'exercise_name','Alternativo','exercicio_original_id',e.exercicio_alvo_id,'evento_regra_id',e.id,'series',2,'repetitions','8','frequency','1 vez','instructions','Teste') || '{"evento_regra_id":"ffffffff-ffff-ffff-ffff-ffffffffffff"}'::jsonb));
+ raise exception 'Evento fictício permitido';
+ exception when raise_exception then if sqlerrm<>'Substituição incompatível' then raise;end if;end;
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),jsonb_build_array(jsonb_build_object('exercise_id',e.exercicio_alternativo_id,'exercise_name','Alternativo','exercicio_original_id',e.exercicio_alvo_id,'evento_regra_id',e.id,'series',2,'repetitions','8','frequency','1 vez','instructions','Teste')));
 end$$;
 update symptom_records set pain_rest=0 where pain_rest=9;
 do $$begin if exists(select 1 from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null) then raise exception 'Correção não invalidou substituição';end if;end$$;
