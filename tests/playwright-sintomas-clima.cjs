@@ -61,7 +61,9 @@ const saved=p.waitForResponse(r=>isSymptoms(r)&&r.request().method()==='POST'&&r
 const inicioRegistro=performance.now();
 await p.getByRole('button',{name:'Concluir registro de sintomas',exact:true}).click();
 const {id:registroId}=await (await saved).json();const tempoRegistroMs=Math.round(performance.now()-inicioRegistro);await p.locator('#page-inicio.active').waitFor({timeout:30000});
-const aviso=simular&&await p.locator('#authFlash').textContent();
+const flash=p.locator('#authFlash').filter({hasText:'Dados ambientais indisponíveis'});
+if(simular)await flash.waitFor();
+const aviso=simular&&await flash.textContent();
 const read=p.waitForResponse(r=>isSymptoms(r)&&r.request().method()==='GET'&&r.ok(),{timeout:30000});await p.reload();const rows=await (await read).json();
 const added=rows.filter(x=>x.id===registroId&&Object.entries(expected).every(([k,v])=>x[k]===v));
 if(added.length!==1)throw Error('Novo registro não identificado univocamente após recarregar');

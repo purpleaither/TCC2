@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tcc-contas-ficticias
+  group: ${{ github.ref == 'refs/heads/correcoes-regressao' && github.workflow || 'tcc-contas-ficticias' }}
   queue: max
 
 jobs:
@@ -35,6 +35,9 @@ jobs:
           tests/auditoria/node_modules/.bin/playwright install --with-deps chromium
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/servidor-tcc.log 2>&1 &
           curl --retry 10 --retry-connrefused --fail --silent http://127.0.0.1:8765/ > /dev/null
+      - name: Inicializar banco descartável da candidata
+        if: github.ref == 'refs/heads/correcoes-regressao'
+        uses: ./.github/actions/banco-ficticio
       - name: Preparar rotas e aplicação da branch candidata
         if: github.ref == 'refs/heads/correcoes-regressao'
         env:
@@ -52,10 +55,10 @@ jobs:
       - name: CI-08, telas autenticadas com contas fictícias
         if: always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/auditoria/autenticada.mjs
       - name: CI-09 e CI-11, Lighthouse
         if: always() && !cancelled()
@@ -76,10 +79,10 @@ jobs:
       - name: Auditoria autenticada em tema escuro e Lighthouse por estado
         if: always() && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
         run: |
           falhou=0
           TCC_TEMA=escuro node tests/auditoria/autenticada.mjs || falhou=1
@@ -91,10 +94,10 @@ jobs:
       - name: Desempenho operacional autenticado (três rodadas)
         if: always() && !cancelled() && github.event_name != 'pull_request'
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
           TCC_BASE_URL: ${{ github.ref == 'refs/heads/correcoes-regressao' && 'http://127.0.0.1:8766/' || 'https://tcc2-lime.vercel.app/' }}
         run: |
           npm install --no-save playwright@1.58.2

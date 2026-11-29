@@ -30,11 +30,11 @@ function safeError(response){
   if(response.status===429)return "Limite de requisições da ExerciseBank atingido.";
   return "Não foi possível consultar a ExerciseBank.";
 }
-async function authenticatedUser(req){
-  const url=(process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL||"").trim().replace(/\/$/,"");
-  const key=(process.env.SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||"").trim();
+async function authenticatedUser(req,config){
+  const url=config?.url ?? (process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL||"").trim().replace(/\/$/,"");
+  const key=config?.publishableKey ?? (process.env.SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||"").trim();
   const authorization=req.headers.authorization||"";
-  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key||!/^Bearer \S+$/.test(authorization))return null;
+  if((!config&&!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))||!key||!/^Bearer \S+$/.test(authorization))return null;
   const headers={apikey:key,authorization};
   const user=await request(url+"/auth/v1/user",headers);
   if(!user.ok||!user.data?.id)return null;
@@ -75,13 +75,17 @@ function normalize(ex){
     home:homeExercise(ex)
   };
 }
-export default async function handler(req,res){
+export const exercisebankComBanco = config => (req,res) => executar(req,res,config);
+export default function handler(req,res){
+  return executar(req,res);
+}
+async function executar(req,res,config){
   res.setHeader("Allow","GET, POST");
   if(!["GET","POST"].includes(req.method))return respond(res,405,{error:"Método não permitido."});
   const apiKey=process.env.EXERCISEBANK_API_KEY||process.env.EB_KEY;
   if(!apiKey)return respond(res,503,{error:"Configure EXERCISEBANK_API_KEY na Vercel para consultar os 50 vídeos do Sandbox."});
   try{
-    const session=await authenticatedUser(req);
+    const session=await authenticatedUser(req,config);
     if(!session)return respond(res,401,{error:"Acesso autenticado necessário."});
     const ebHeaders={Authorization:"Bearer "+apiKey};
     const meta=await request(API+"/meta",ebHeaders);

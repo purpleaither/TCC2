@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tcc-contas-ficticias
+  group: ${{ github.ref == 'refs/heads/correcoes-regressao' && github.workflow || 'tcc-contas-ficticias' }}
   queue: max
 
 jobs:
@@ -46,6 +46,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Inicializar banco descartável da candidata
+        if: github.ref == 'refs/heads/correcoes-regressao'
+        uses: ./.github/actions/banco-ficticio
       - name: Preparar checkout e servidor candidato
         id: preparar
         env:
@@ -71,10 +74,10 @@ jobs:
       - name: Reteste axe-core autenticado e Lighthouse por estado
         if: steps.preparar.outcome == 'success'
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
         run: |
           falhou=0
           TCC_BIBLIOTECA=1 node tests/auditoria/autenticada.mjs || falhou=1
@@ -88,12 +91,12 @@ jobs:
       - name: Regressão CI-01 a CI-07 e falha simulada de clima
         if: always() && !cancelled() && steps.preparar.outcome == 'success'
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
-          TEST_PACIENTEDOIS_EMAIL: ${{ secrets.TEST_PACIENTEDOIS_EMAIL }}
-          TEST_PACIENTEDOIS_PASSWORD: ${{ secrets.TEST_PACIENTEDOIS_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_PACIENTEDOIS_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTEDOIS_EMAIL || secrets.TEST_PACIENTEDOIS_EMAIL }}
+          TEST_PACIENTEDOIS_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTEDOIS_PASSWORD || secrets.TEST_PACIENTEDOIS_PASSWORD }}
         run: |
           falhou=0
           for bateria in smoke auth persistence sintomas-clima treino-historico seguranca; do
@@ -109,10 +112,10 @@ jobs:
       - name: Repetir medições operacionais
         if: always() && !cancelled() && steps.preparar.outcome == 'success'
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
         run: |
           mkdir -p "$TCC_EVIDENCIAS/regressao"
           cp test-results/*.json "$TCC_EVIDENCIAS/regressao/"

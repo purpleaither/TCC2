@@ -8,14 +8,12 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: tcc-contas-ficticias
+  group: ${{ github.ref == 'refs/heads/correcoes-regressao' && github.workflow || 'tcc-contas-ficticias' }}
   queue: max
 jobs:
   playwright:
     name: Verificação automatizada - Playwright
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.58.2-noble
     timeout-minutes: 20
     permissions:
       contents: read
@@ -29,7 +27,9 @@ jobs:
       - name: Verificar os três perfis clínicos do diário
         run: node --test tests/respiratorio.test.cjs tests/auditoria/qualidade-ar.test.mjs
       - name: Preparação do ambiente de testes
-        run: npm install --no-save playwright@1.58.2
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium firefox
       - name: Aguardar a publicação da versão avaliada
         if: github.ref != 'refs/heads/regras-treino-diario' && github.ref != 'refs/heads/correcoes-regressao'
         id: publicacao
@@ -47,6 +47,9 @@ jobs:
           done
           echo 'A publicação não corresponde ao commit desta execução.' > test-results/commit-publicado.txt
           exit 1
+      - name: Inicializar banco descartável da candidata
+        if: github.ref == 'refs/heads/correcoes-regressao'
+        uses: ./.github/actions/banco-ficticio
       - name: Preparar servidor candidato
         if: github.ref == 'refs/heads/regras-treino-diario' || github.ref == 'refs/heads/correcoes-regressao'
         id: candidata
@@ -74,51 +77,51 @@ jobs:
       - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-02 - Autenticação e controle de acesso na interface
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/playwright-auth.cjs
       - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-03 e CI-04 - Planos, persistência, edição e biblioteca
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/playwright-persistence.cjs
       - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-05A - Registro de sintomas e integração meteorológica
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/playwright-sintomas-clima.cjs
       - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-05B - Diário respiratório e misto
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTEDOIS_EMAIL: ${{ secrets.TEST_PACIENTEDOIS_EMAIL }}
-          TEST_PACIENTEDOIS_PASSWORD: ${{ secrets.TEST_PACIENTEDOIS_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTEDOIS_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTEDOIS_EMAIL || secrets.TEST_PACIENTEDOIS_EMAIL }}
+          TEST_PACIENTEDOIS_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTEDOIS_PASSWORD || secrets.TEST_PACIENTEDOIS_PASSWORD }}
         run: node tests/playwright-diario-perfis.cjs
       - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-06A - Conclusão (Chromium) e histórico de exercícios
         env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/playwright-treino-historico.cjs
       - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-06B - Conclusão e histórico (Firefox)
         env:
           TCC_BROWSER: firefox
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
         run: |
           if [ -f test-results/ci06-treino-historico.json ]; then mv test-results/ci06-treino-historico.json test-results/ci06-chromium.json; fi
           resultado=0
@@ -130,10 +133,10 @@ jobs:
       - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-07 - Segurança e isolamento de dados
         env:
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
-          TEST_PACIENTEDOIS_EMAIL: ${{ secrets.TEST_PACIENTEDOIS_EMAIL }}
-          TEST_PACIENTEDOIS_PASSWORD: ${{ secrets.TEST_PACIENTEDOIS_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_PACIENTEDOIS_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTEDOIS_EMAIL || secrets.TEST_PACIENTEDOIS_EMAIL }}
+          TEST_PACIENTEDOIS_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTEDOIS_PASSWORD || secrets.TEST_PACIENTEDOIS_PASSWORD }}
         run: node tests/playwright-seguranca.cjs
       - name: Consolidação das evidências técnicas
         if: always()

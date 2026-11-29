@@ -31,6 +31,8 @@ let records = [];
 let professionalWorkouts;
 let patientLoadVersion = 0;
 let editingPlan = null;
+let editingPlanVersion = null;
+let draftPlanId = null;
 let busy = false;
 let loginReady = false;
 let bankItems=[];
@@ -258,8 +260,8 @@ function updatePatientSelectors() {
 }
 async function selectPatient(id) {
   if(!isProfessional() || !patients.some(p=>p.id===id))return;
+  if(busy){updatePatientSelectors();return;}
   patientId=id;
-  editingPlan=null;
   clearPlanForm();
   updatePatientSelectors();
   await loadPatientData();
@@ -1144,6 +1146,7 @@ function addExercise(entry){
   name.readOnly=!!entry?.external_id;
   label.append(name);
   row.append(label);
+  row.dataset.exerciseId=entry?.id??"";
   row.dataset.externalId=entry?.external_id??"";
   row.dataset.exerciseSource=entry?.exercise_source??"manual";
   row.dataset.instructions=entry?.instructions??"";
@@ -1372,6 +1375,8 @@ function cancelPlanEditor(){
 }
 function clearPlanForm(){
   editingPlan=null;
+  editingPlanVersion=null;
+  draftPlanId=null;
   if(pendingExerciseRow)pendingExerciseRow.remove();
   if(pendingExercisePlaceholder)pendingExercisePlaceholder.remove();
   pendingExerciseRow=null;
@@ -1389,6 +1394,7 @@ function editPlan(id){
   if(!plan||!isProfessional())return;
   clearPlanForm();
   editingPlan=id;
+  editingPlanVersion=plan.updated_at;
   $("nomePlanoProf").value=plan.title;
   $("dominioPlanoProf").value=plan.clinical_domain??"musculoesqueletico";
   $("orientacoesPlanoProf").value=plan.notes||"";
@@ -1400,6 +1406,7 @@ function readExercise(row,position){
   const v=key=>row.querySelector('[name="'+key+'"]')?.value.trim()??"";
   const walking=row.dataset.exerciseSource===WALK_SOURCE;
   return {
+    id:row.dataset.exerciseId||null,
     exercise_name:exerciseNameFromRow(row),
     domain:row.dataset.domain,
     rest_seconds:v("rest_seconds")?Number(v("rest_seconds")):null,
@@ -1452,32 +1459,34 @@ async function savePlan(event){
   const rotuloSalvar=botaoSalvar.textContent;
   botaoSalvar.disabled=true;
   botaoSalvar.textContent="Salvando...";
-  let insertedId=null;
-  let persistido=false;
+  const paciente=patientId;
+  const profissional=user;
+  const plano=editingPlan ?? (draftPlanId ??= crypto.randomUUID());
   try{
-    const data={title,notes:$("orientacoesPlanoProf").value.trim(),patient_id:patientId,physiotherapist_id:user.id};
-    const domainFields=respiratoryColumnsAvailable?{clinical_domain}:{};
-    const exerciseRows=items.map(({domain,rest_seconds,inspiratory_hold_seconds,...item})=>
-      respiratoryColumnsAvailable?{...item,domain,rest_seconds,inspiratory_hold_seconds}:item);
-    if(editingPlan){
-      result(await supabase.from("care_plans").update({title:data.title,...domainFields,notes:data.notes,updated_at:new Date().toISOString()}).eq("id",editingPlan));
-      result(await supabase.from("plan_exercises").delete().eq("plan_id",editingPlan));
-      result(await supabase.from("plan_exercises").insert(exerciseRows.map(x=>({...x,plan_id:editingPlan}))));
-    }else{
-      const plan=result(await supabase.from("care_plans").insert({...data,...domainFields}).select("id").single());
-      insertedId=plan.id;
-      result(await supabase.from("plan_exercises").insert(exerciseRows.map(x=>({...x,plan_id:insertedId}))));
-    }
-    persistido=true;
+    const salvo=result(await supabase.rpc("salvar_plano",{
+      p_plano:plano,
+      p_paciente:paciente,
+      p_versao:editingPlanVersion,
+      p_titulo:title,
+      p_orientacoes:$("orientacoesPlanoProf").value.trim(),
+      p_dominio:clinical_domain,
+      p_exercicios:items
+    }));
+    if(salvo!==plano)throw Error("Salvamento não confirmado");
+    if(user!==profissional||patientId!==paciente)return;
     await loadPatientData();
+    if(user!==profissional||patientId!==paciente)return;
     navigate("planos-prof");
     clearPlanForm();
     message("Plano salvo para o paciente vinculado.");
   }catch(err){
-    if(insertedId&&!persistido)await supabase.from("care_plans").delete().eq("id",insertedId);
-    message("Não foi possível salvar o plano. Verifique os dados e tente novamente.",true);
+    if(user!==profissional||patientId!==paciente)return;
+    message(err?.code==="PT409"
+      ?"O plano mudou desde a abertura. Copie as alterações que deseja manter e reabra o plano."
+      :"Não foi possível confirmar o salvamento. Seus dados continuam no formulário.",true);
   }finally{busy=false;botaoSalvar.disabled=false;botaoSalvar.textContent=rotuloSalvar;}
 }
+
 async function deletePlan(id,botao){
   if(!isProfessional()||busy||!confirm("Excluir este plano?"))return;
   busy=true;
@@ -1485,11 +1494,9 @@ async function deletePlan(id,botao){
   const profissional=user?.id;
   if(botao){botao.disabled=true;botao.textContent="Excluindo...";}
   try{
-    const excluidos=result(await supabase.from("care_plans").delete().eq("id",id).select("id"));
+    const excluidos=result(await supabase.from("care_plans").delete()
+      .eq("id",id).eq("patient_id",paciente).eq("physiotherapist_id",profissional).select("id"));
     if(!excluidos?.some(p=>p.id===id))throw Error("Plano não excluído");
-    if(user?.id!==profissional||patientId!==paciente)return;
-    const restantes=result(await supabase.from("care_plans").select("id").eq("patient_id",paciente));
-    if(restantes.some(p=>p.id===id))throw Error("Plano ainda presente");
     if(user?.id!==profissional||patientId!==paciente)return;
     patientLoadVersion++;
     plans=plans.filter(p=>p.id!==id);
