@@ -139,3 +139,13 @@ begin
  end loop;
  return new;
 end $$;
+
+-- AUD-02: projeção de adaptações vigentes, preservando todos os eventos de origem.
+create or replace view public.adaptacoes_treino_vigentes with (security_invoker=true) as
+select distinct on (patient_id,regra_id,versao,data_referencia,acao,exercicio_alvo_id,exercicio_alternativo_id,exercicio_alternativo,prescricao_alternativa) *
+from public.personalized_rule_events
+where invalidated_at is null and data_referencia=(now() at time zone 'America/Sao_Paulo')::date
+and acao in ('substituir_exercicio','suspender_exercicio','suspender_treino')
+order by patient_id,regra_id,versao,data_referencia,acao,exercicio_alvo_id,exercicio_alternativo_id,exercicio_alternativo,prescricao_alternativa,id;
+revoke all on public.adaptacoes_treino_vigentes from public,anon,authenticated;
+grant select on public.adaptacoes_treino_vigentes to authenticated;
