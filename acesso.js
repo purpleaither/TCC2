@@ -118,7 +118,7 @@ function navigate(page) {
     text("regrasPacienteNome",patients.find(p=>p.id===patientId)?.display_name??"");
     montarRegras(supabase,patientId,$("regrasPersonalizadas"));
   }
-  if(page==="exercicios")renderPatientPlans();
+  if(page==="exercicios"){renderPatientPlans();void atualizarAdaptacoesHoje(true);}
   if(page==="exercicios")void refreshOutdoorGuide();
   if(page==="inicio")renderDailyAdvice();
   else clearTimeout(dailyAdviceTimer);
@@ -178,6 +178,7 @@ async function logout() {
 let totalTreinos = null;
 function reset() {
   sessaoAtiva.parar();
+  pararAtualizacaoAdaptacoes();
   totalTreinos = null;
   stopOutdoorUpdates();
   patientLoadVersion += 1;
@@ -435,6 +436,7 @@ async function loadPatientData() {
     const adaptacoes = professional ? null : await consultarAdaptacoes(selectedPatient);
     if (version !== patientLoadVersion) return;
     eventosTreino = adaptacoes;
+    if(!professional) iniciarAtualizacaoAdaptacoes();
     plans = loadedPlans;
     records = loadedRecords;
     if(professional){
@@ -553,11 +555,43 @@ const exerciseMetricHelp = {
 };
 
 let eventosTreino=null;
+let diaAdaptacoes=null, timerAdaptacoes=null, geracaoAdaptacoes=0;
+function pararAtualizacaoAdaptacoes(){
+  clearInterval(timerAdaptacoes);timerAdaptacoes=null;
+  geracaoAdaptacoes++;diaAdaptacoes=null;eventosTreino=null;
+}
+function iniciarAtualizacaoAdaptacoes(){
+  clearInterval(timerAdaptacoes);
+  geracaoAdaptacoes++;
+  diaAdaptacoes=dataBrasilia();
+  timerAdaptacoes=setInterval(()=>{if(diaAdaptacoes!==dataBrasilia())void atualizarAdaptacoesHoje();},1000);
+}
+async function atualizarAdaptacoesHoje(forcar=false){
+  if(!isAuthenticated()||isProfessional())return;
+  const dia=dataBrasilia(),paciente=user.id;
+  const mudouDia=diaAdaptacoes!==dia;
+  if(!mudouDia&&!forcar)return;
+  const geracao=++geracaoAdaptacoes;
+  diaAdaptacoes=dia;
+  if(mudouDia){
+    eventosTreino=null;currentPatientExercise=0;workoutCompletedInView=false;
+    renderPatientPlans();
+  }
+  let atual=null;
+  try{atual=await consultarAdaptacoes(paciente);}catch{}
+  if(geracao!==geracaoAdaptacoes||!isAuthenticated()||user.id!==paciente)return;
+  if(dia!==dataBrasilia()){void atualizarAdaptacoesHoje();return;}
+  if(JSON.stringify(atual)!==JSON.stringify(eventosTreino)){
+    eventosTreino=atual;currentPatientExercise=0;workoutCompletedInView=false;
+    renderPatientPlans();
+  }
+}
 async function consultarAdaptacoes(paciente){
+  const dia=dataBrasilia();
   const {data,error}=await supabase.from("adaptacoes_treino_vigentes").select("*")
-    .eq("patient_id",paciente).eq("data_referencia",dataBrasilia())
+    .eq("patient_id",paciente).eq("data_referencia",dia)
     .in("acao",["substituir_exercicio","suspender_exercicio","suspender_treino"]).is("invalidated_at",null).order("id");
-  return error?null:(data||[]);
+  return error||dia!==dataBrasilia()?null:(data||[]);
 }
 function treinoAdaptado(eventos=eventosTreino){
   if(eventos===null)throw Error("Não foi possível verificar as adaptações do treino.");
@@ -602,8 +636,11 @@ function renderWorkoutProgress(now = new Date()){
 async function completePatientWorkout(){
   if(!isAuthenticated()||isProfessional()||busy||workoutCompletedInView)return;
   let estado;
+  const diaConclusao=dataBrasilia(), pacienteConclusao=user.id;
   try {
-    const atual=await consultarAdaptacoes(user.id);
+    const atual=await consultarAdaptacoes(pacienteConclusao);
+    if(!isAuthenticated()||user.id!==pacienteConclusao||busy)return;
+    if(diaConclusao!==dataBrasilia()){message("O dia mudou. Revise o treino antes de concluir.",true);return;}
     if(JSON.stringify(atual)!==JSON.stringify(eventosTreino)){eventosTreino=atual;renderPatientPlans();message("O treino foi atualizado. Revise os exercícios antes de concluir.",true);return;}
     estado=treinoAdaptado(atual);
   }catch{message("Não foi possível verificar o treino de hoje.",true);return;}
@@ -623,7 +660,8 @@ async function completePatientWorkout(){
       duration:exercise.duration,frequency:exercise.frequency,position:exercise.position,
       domain:exercise.domain,rest_seconds:exercise.rest_seconds,inspiratory_hold_seconds:exercise.inspiratory_hold_seconds
     }));
-    result(await supabase.from("workout_sessions").insert({patient_id:user.id,exercises}));
+    if(diaConclusao!==dataBrasilia())throw Error("Dia alterado");
+    result(await supabase.from("workout_sessions").insert({patient_id:pacienteConclusao,exercises}));
     workoutCompletedInView=true;
     await loadPatientData();
     message("Treino concluído e registrado no histórico.");
@@ -2050,8 +2088,10 @@ async function loadExerciseMedia(id,target,button,source="ExerciseBank",autoPlay
 }
 
 async function init(){
+  window.addEventListener("focus",()=>void atualizarAdaptacoesHoje(true));
   document.addEventListener("visibilitychange",()=>{
     if(!document.hidden){
+      void atualizarAdaptacoesHoje(true);
       renderDailyAdvice();
       if($("page-historico").classList.contains("active"))gerarHeatmap();
     }
