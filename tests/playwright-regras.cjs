@@ -32,6 +32,7 @@ const server=http.createServer((req,res)=>{
  }};return q;}};
  window.mount=()=>m.montarRegras(db,'p1',document.querySelector('#prof'));
  window.orient=()=>m.mostrarOrientacoes(db,'p1',document.querySelector('#patient'));
+ window.adapt=(eventos)=>m.mostrarAdaptacoesDiario(document.querySelector('#patient'),eventos,exercises,'2026-11-29');
  window.mount();
  });
  const p=page.locator('#prof');
@@ -124,6 +125,28 @@ const server=http.createServer((req,res)=>{
  }
  await page.evaluate(async()=>{fixture.events.push({patient_id:'p1',acao:'orientacao',conteudo:'Visível',invalidated_at:null,executed_at:new Date().toISOString()},{patient_id:'p1',acao:'orientacao',conteudo:'Invalidada',invalidated_at:'2026-11-28',executed_at:new Date().toISOString()},{patient_id:'p1',acao:'alerta',conteudo:'Privado',invalidated_at:null,executed_at:new Date().toISOString()},{patient_id:'p2',acao:'mensagem',conteudo:'Outro paciente',invalidated_at:null,executed_at:new Date().toISOString()});await orient();});
  const patient=page.locator('#patient');assert.match(await patient.innerText(),/Visível/);assert.doesNotMatch(await patient.innerText(),/Invalidada|Privado|Outro paciente/);
+ const base={data_referencia:'2026-11-29',exercicio_alvo_id:'a',conteudo:'Conduta fictícia'};
+ const sub={...base,acao:'substituir_exercicio',exercicio_alternativo:{exercise_name:'Alternativo'},prescricao_alternativa:{series:2,repetitions:'8',instructions:'Prescrição fictícia',rest_seconds:0}};
+ await page.evaluate(e=>adapt([e]),sub);
+ assert.match(await patient.innerText(),/Original - Substituído por Alternativo/);
+ assert.match(await patient.innerText(),/Séries: 2/);
+ assert.match(await patient.innerText(),/Descanso \(segundos\): 0/);
+ assert.match(await patient.innerText(),/previamente definidas pelo seu fisioterapeuta/);
+ console.log('AUD-07A: aprovado - '+name);
+ await page.evaluate(e=>adapt([{...e,acao:'suspender_exercicio'}]),base);
+ assert.match(await patient.innerText(),/Original - Suspenso hoje/);
+ await page.evaluate(e=>adapt([{...e,acao:'suspender_treino'}]),base);
+ assert.match(await patient.innerText(),/Treino suspenso hoje/);
+ console.log('AUD-07B: aprovado - '+name);
+ await page.evaluate(e=>adapt([{...e,invalidated_at:'2026-11-29'},{...e,data_referencia:'2026-11-28'}]),sub);
+ assert.equal(await patient.locator('[data-adaptacoes-diario]').count(),0);
+ assert.match(await patient.innerText(),/Visível/);
+ console.log('AUD-07C: aprovado - '+name);
+ await page.evaluate(()=>adapt(null));
+ assert.match(await patient.innerText(),/Não foi possível verificar as adaptações/);
+ await page.evaluate(()=>adapt([]));
+ assert.equal(await patient.locator('[data-adaptacoes-diario]').count(),0);
+ console.log('AUD-07D: aprovado - '+name);
  report.push({browser:name,status:'passed'});
  }catch(e){report.push({browser:name,status:'failed',error:String(e)});process.exitCode=1;}finally{if(browser)await browser.close();}
  }
