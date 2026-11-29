@@ -144,8 +144,16 @@ do $$declare e record;begin
  exception when raise_exception then if sqlerrm<>'Substituição incompatível' then raise;end if;end;
  insert into workout_sessions(patient_id,exercises) values(auth.uid(),jsonb_build_array(jsonb_build_object('exercise_id',e.exercicio_alternativo_id,'exercise_name','Alternativo','exercicio_original_id',e.exercicio_alvo_id,'evento_regra_id',e.id,'series',2,'repetitions','8','frequency','1 vez','instructions','Teste')));
 end$$;
+-- AUD-02: dois registros válidos, uma adaptação efetiva.
+insert into symptom_records(patient_id,pain_rest) values(auth.uid(),10);
+do $begin
+ if (select count(*) from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null)<>2 then raise exception 'Eventos de origem não preservados';end if;
+ if (select count(*) from adaptacoes_treino_vigentes where acao='substituir_exercicio')<>1 then raise exception 'Adaptação duplicada';end if;
+end$;
+update symptom_records set pain_rest=0 where pain_rest=10;
+do $begin if (select count(*) from adaptacoes_treino_vigentes where acao='substituir_exercicio')<>1 then raise exception 'Adaptação válida perdida';end if;end$;
 update symptom_records set pain_rest=0 where pain_rest=9;
-do $$begin if exists(select 1 from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null) then raise exception 'Correção não invalidou substituição';end if;end$$;
+do $begin if exists(select 1 from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null) then raise exception 'Correção não invalidou substituição';end if;end$$;
 update symptom_records set pain_rest=9 where pain_rest=0;
 do $$begin if (select count(*) from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null)<>1 then raise exception 'Correção não reativou substituição';end if;end$$;
 update symptom_records set pain_rest=0 where pain_rest=9;
