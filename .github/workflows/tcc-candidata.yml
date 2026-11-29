@@ -1,7 +1,7 @@
 name: Verificação da versão candidata do TCC
 on:
   push:
-    branches: [main]
+    branches: [main, correcoes-regressao]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   respiratorio:
     name: Diário e ambiente respiratório com dados fictícios
-    if: github.ref == 'refs/heads/main' || (github.event.pull_request.head.ref == 'feature/fisioterapia-respiratoria')
+    if: github.ref == 'refs/heads/correcoes-regressao' || github.ref == 'refs/heads/main' || (github.event.pull_request.head.ref == 'feature/fisioterapia-respiratoria')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -31,7 +31,7 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/tests/auditoria/node_modules
   candidata:
-    if: github.ref == 'refs/heads/main' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'verificacao-complementar-tcc')
+    if: github.ref == 'refs/heads/correcoes-regressao' || github.ref == 'refs/heads/main' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'verificacao-complementar-tcc')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
