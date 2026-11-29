@@ -1422,6 +1422,7 @@ function configurarDiarioRespiratorio(){
   if(misto){
     painel.dataset.etapaDiario="respiratorio";
     const titulo=el("h2","Respiração","card-title");
+    titulo.style.cssText="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
     titulo.id="diarioRespiracaoTitulo";
     titulo.tabIndex=-1;
     titulo.setAttribute("aria-describedby","diarioEtapa");
@@ -1432,7 +1433,9 @@ function configurarDiarioRespiratorio(){
   for(const [campo, rotulo, maximo] of medidasAtivas()){
     const etapa=el(misto?"div":"section",undefined,misto?"choices":"card");
     if(!misto)etapa.dataset.etapaDiario="respiratorio";
-    const titulo=el(misto?"p":"h2",maximo===10?rotulo+" (0 = nenhuma falta de ar; 10 = falta de ar máxima)":rotulo,"choices-label");
+    const perguntas={dyspnea_rest:"Quanta falta de ar você sentiu em repouso?",dyspnea_exertion:"Quanta falta de ar você sentiu ao se mexer?",cough_level:"Quanto você tossiu?",secretion_level:"Quanto catarro você teve?",airway_dryness:"Quanto ressecamento ou irritação você sentiu nas vias aéreas?"};
+    const pergunta=perguntas[campo]||rotulo;
+    const titulo=el(misto?"p":"h2",maximo===10?pergunta+" (0 = nenhuma falta de ar; 10 = falta de ar máxima)":pergunta,"choices-label");
     titulo.id=campo+"Titulo";
     if(!misto){
       titulo.tabIndex=-1;
