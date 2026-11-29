@@ -1,3 +1,6 @@
+import { dataBrasilia, aplicarSubstituicoes } from './services/substituicao-exercicio.mjs';
+import { aplicarSuspensoes } from './services/suspensao-exercicio.mjs';
+import { aplicarSuspensaoTreino } from './services/suspensao-treino.mjs';
 import { montarRegras, mostrarOrientacoes } from './services/regras-personalizadas.mjs';
 "use strict";
 
@@ -429,6 +432,9 @@ async function loadPatientData() {
     respiratoryColumnsAvailable = supportsRespiratory;
     environmentalColumnsAvailable = supportsEnvironment;
     extrasAmbienteDisponiveis = extrasDisponiveis;
+    const adaptacoes = professional ? null : await consultarAdaptacoes(selectedPatient);
+    if (version !== patientLoadVersion) return;
+    eventosTreino = adaptacoes;
     plans = loadedPlans;
     records = loadedRecords;
     if(professional){
@@ -546,6 +552,22 @@ const exerciseMetricHelp = {
   "Frequência":"É quantas vezes o fisioterapeuta orientou você a fazer o exercício, por exemplo, por dia ou por semana."
 };
 
+let eventosTreino=null;
+async function consultarAdaptacoes(paciente){
+  const {data,error}=await supabase.from("personalized_rule_events").select("*")
+    .eq("patient_id",paciente).eq("data_referencia",dataBrasilia())
+    .in("acao",["substituir_exercicio","suspender_exercicio","suspender_treino"]).is("invalidated_at",null);
+  return error?null:(data||[]);
+}
+function treinoAdaptado(eventos=eventosTreino){
+  if(eventos===null)throw Error("Não foi possível verificar as adaptações do treino.");
+  const originais=patientExerciseAssignments();
+  const exercicios=originais.map(x=>x.exercise);
+  const total=aplicarSuspensaoTreino(exercicios,eventos);
+  if(total.suspenso)return { ...total, assigned:[] };
+  const adaptados=aplicarSuspensoes(aplicarSubstituicoes(exercicios,eventos),eventos);
+  return {...total,assigned:originais.map((x,i)=>({...x,exercise:adaptados[i]}))};
+}
 let currentPatientExercise=0;
 let workoutCompletedInView=false;
 function patientExerciseAssignments(){
@@ -579,13 +601,19 @@ function renderWorkoutProgress(now = new Date()){
 }
 async function completePatientWorkout(){
   if(!isAuthenticated()||isProfessional()||busy||workoutCompletedInView)return;
-  const assigned=patientExerciseAssignments();
-  if(!assigned.length||currentPatientExercise!==assigned.length-1)return;
+  let estado;
+  try {
+    const atual=await consultarAdaptacoes(user.id);
+    if(JSON.stringify(atual)!==JSON.stringify(eventosTreino)){eventosTreino=atual;renderPatientPlans();message("O treino foi atualizado. Revise os exercícios antes de concluir.",true);return;}
+    estado=treinoAdaptado(atual);
+  }catch{message("Não foi possível verificar o treino de hoje.",true);return;}
+  const assigned=estado.assigned;
+  if(estado.suspenso||!assigned.some(x=>!x.exercise.suspenso)||currentPatientExercise!==assigned.length-1)return;
   busy=true;
   const button=$("finishPatientWorkout");
   if(button)button.disabled=true;
   try{
-    const exercises=assigned.map(({plan,exercise})=>({
+    const exercises=assigned.filter(x=>!x.exercise.suspenso).map(({plan,exercise})=>({
       plan_id:plan.id,plan_title:plan.title,
       exercise_name:exercise.exercise_name,exercise_source:exercise.exercise_source,
       external_id:exercise.external_id,series:exercise.series,repetitions:exercise.repetitions,
@@ -643,7 +671,10 @@ function renderPatientPlans(animar=false){
   const root=$("exNormalContainer");
   if(!root)return;
   root.replaceChildren();
-  const assigned=patientExerciseAssignments();
+  let estado;
+  try{estado=treinoAdaptado();}catch{root.append(el("p","Não foi possível verificar o treino de hoje. Atualize a página.","card-text"));return;}
+  if(estado.suspenso){root.append(el("h2",estado.status,"card-title"),el("p",estado.aviso,"card-text"));return;}
+  const assigned=estado.assigned;
   if(!assigned.length){
     root.append(el("h2","Nenhum exercício atribuído","card-title"),
       el("p","Os exercícios aparecerão aqui após a prescrição profissional.","card-text"));
@@ -661,7 +692,10 @@ function renderPatientPlans(animar=false){
     ?translateExerciseName(exercise.exercise_name)
     :exercise.exercise_name;
   card.append(el("h2",name,"patient-exercise-title"));
-  if(plan.notes)card.append(el("p",plan.notes,"patient-plan-notes"));
+  if(exercise.aviso)card.append(el("p",exercise.aviso,"card-text"));
+  if(exercise.suspenso)card.append(el("p","Suspenso hoje","card-title"));
+  if(!exercise.suspenso){
+  if(plan.notes&&!exercise.substituido)card.append(el("p",plan.notes,"patient-plan-notes"));
   const parksButton=el("button","Ver parques próximos","btn btn-outline");
   parksButton.type="button";
   parksButton.id="verParquesProximos";
@@ -712,9 +746,10 @@ function renderPatientPlans(animar=false){
   card.append(metrics);
   // Instruções clínicas individuais continuam disponíveis; descrições automáticas
   // em inglês do banco de vídeos não são apresentadas como orientação ao paciente.
-  if(exercise.instructions && exercise.exercise_source!=="ExerciseBank")
+  if(exercise.instructions && (exercise.substituido||exercise.exercise_source!=="ExerciseBank"))
     card.append(el("p",exercise.instructions,"patient-exercise-instructions"));
 
+  }
   if(assigned.length>1){
     const actions=el("div",undefined,"demo-acoes");
     const next=el("button","Próximo","btn");
@@ -736,12 +771,13 @@ function renderPatientPlans(animar=false){
     const finish=el("button",workoutCompletedInView?"Treino concluído ✓":"Treino concluído","btn patient-workout-finish");
     finish.id="finishPatientWorkout";
     finish.type="button";
-    finish.disabled=workoutCompletedInView;
+    finish.disabled=workoutCompletedInView||!assigned.some(x=>!x.exercise.suspenso);
     finish.addEventListener("click",completePatientWorkout);
     card.append(finish);
   }
   root.append(card);
-  if(videoArea.isConnected){
+  if(!exercise.suspenso && card.querySelector(".patient-exercise-video")?.isConnected){
+    const videoArea=card.querySelector(".patient-exercise-video");
     loadExerciseMedia(exercise.external_id,videoArea,null,exercise.exercise_source,true);
   }
 }
