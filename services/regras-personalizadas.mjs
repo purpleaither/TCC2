@@ -28,11 +28,11 @@ export function montarRegras(db, paciente, container) {
  status.setAttribute('role','status');
  const campo=el('select'), operador=el('select'), valor=el('select'), nome=el('input'), acao=el('select'), conteudo=el('textarea');
  const frase=el('div'), comparacao=el('span'), efeito=el('span'), previa=el('p'), mais=el('details');
- frase.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0';
+ frase.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;min-width:0';
  const opts=(s,items)=>{s.replaceChildren(...items.map(([v,t])=>{const o=el('option',t);o.value=v;return o;}));};
  const rotular=(n,t)=>{n.className='form-input';n.setAttribute('aria-label',t);n.style.maxWidth='100%';n.style.minWidth='0';};
  for(const [n,t] of [[campo,'SE - variável'],[valor,'Valor'],[operador,'Condição'],[acao,'ENTÃO - ação'],[nome,'Nome'],[conteudo,'Conteúdo']])rotular(n,t);
- nome.maxLength=120;conteudo.required=true;conteudo.maxLength=2000;
+ for(const n of [campo,valor,operador,acao]){n.style.width='auto';n.style.minHeight='44px';n.style.padding='.4rem .6rem';n.style.margin='0';} nome.maxLength=120;conteudo.required=true;conteudo.maxLength=2000;conteudo.rows=2;conteudo.style.minHeight='64px';
  opts(campo,Object.entries(campos).map(([k,v])=>[k,v[0]]));
  const acoesBasicas=[['mensagem','Mensagem'],['orientacao','Orientação'],['alerta','Alerta profissional']];
  const acoesTreino=[['substituir_exercicio','Substituir exercício'],['suspender_exercicio','Suspender exercício'],['suspender_treino','Suspender treino']];
@@ -57,10 +57,10 @@ export function montarRegras(db, paciente, container) {
  const regra=()=>({nome:nome.value.trim()||(campos[campo.value][0]+', '+termos[operador.value].replace(/^for /,'')+' '+rotulo(valor.value)).slice(0,120),campo:campo.value,operador:operador.value,valor:campos[campo.value][1]?valor.value:Number(valor.value),acao:acao.value,conteudo:conteudo.value,patient_id:paciente});
  function atualizarPrevia(){atualizarAdaptacao();const r=regra();comparacao.textContent=termos[r.operador];efeito.textContent=r.acao==='substituir_exercicio'?', substituir um exercício hoje:':r.acao==='suspender_exercicio'?', suspender um exercício hoje:':r.acao==='suspender_treino'?', suspender o treino hoje:':r.acao==='alerta'?', registrar um alerta para você:':r.acao==='orientacao'?', mostrar orientação para o paciente:':', mostrar para o paciente:';conteudo.setAttribute('aria-label',r.acao==='alerta'?'Texto do alerta para você':'Conteúdo');const valores=Array.from(valor.options,o=>campos[r.campo][1]?o.value:Number(o.value));const i=valores.indexOf(r.valor);previa.textContent=[i,i-1,i+1].filter(j=>j>=0&&j<valores.length).map(j=>'Com '+rotulo(valores[j])+', '+(acoesTreino.some(([a])=>a===r.acao)?'a adaptação':r.acao==='alerta'?'o alerta':'a '+(r.acao==='orientacao'?'orientação':'mensagem'))+(avaliar(r,valores[j])?' seria aplicada.':' não seria aplicada.')).join(' ');}
  campo.onchange=()=>{atualizar();atualizarAcoes();atualizarPrevia();};for(const n of [operador,valor,acao])n.onchange=atualizarPrevia;
- frase.append(el('span','Se'),campo,comparacao,valor,el('span','Então'),acao,efeito);conteudo.style.width='100%';previa.setAttribute('aria-live','polite');previa.className='card-text-small';
+ frase.append(el('span','Se'),campo,comparacao,valor,el('span','Então'),acao);conteudo.style.width='100%';previa.setAttribute('aria-live','polite');previa.className='card-text-small';
  mais.append(el('summary','Mais opções'));for(const [n,t] of [[operador,'Comparação'],[nome,'Nome personalizado (opcional)']]){const g=el('div');g.className='form-group';g.append(el('span',t),n);mais.append(g);}
- const aviso=el('p','A condição utiliza o valor registrado no diário do dia. Estas regras não são protocolos validados.');aviso.className='card-text-small';
- const nota=el('p','A regra é criada desativada. Revise e ative na lista.');nota.className='card-text-small';
+ const aviso=el('p','Diário do dia. Regras não são protocolos validados.');aviso.className='card-text-small';
+ const nota=el('p','Revise e ative após salvar.');nota.className='card-text-small';
  const salvar=el('button','Criar regra');salvar.type='submit';salvar.className='btn';
  let editando=null;
  const cancelar=el('button','Cancelar edição');cancelar.type='button';cancelar.className='btn btn-outline';cancelar.hidden=true;
@@ -74,7 +74,7 @@ export function montarRegras(db, paciente, container) {
  if(error){status.textContent='Regras indisponíveis.';return;}
  lista.replaceChildren();eventosLista.replaceChildren();
  if(!data.length){const vazio=el('p','Nenhuma regra cadastrada.');vazio.className='card-text';lista.append(vazio);}
- for(const r of data){const p=el('p',r.nome+' - '+(r.ativa?'Ativa':'Desativada'));const b=el('button',r.ativa?'Desativar':'Ativar');b.type='button';b.onclick=async()=>{b.disabled=true;const {error}=await db.from('personalized_rules').update({ativa:!r.ativa}).eq('id',r.id);if(error){status.textContent='Não foi possível alterar a regra.';b.disabled=false;}else await carregar();};const e=el('button','Editar');e.type='button';e.onclick=()=>editar(r);p.className='card-title';b.className='btn btn-outline';e.className='btn btn-outline';const card=el('div');card.className='card';card.append(p,b,e);lista.append(card);}
+ for(const r of data){const p=el('p',r.nome+' - '+(r.ativa?'Ativa':'Desativada'));const b=el('button',r.ativa?'Desativar':'Ativar');b.type='button';b.onclick=async()=>{b.disabled=true;const {error}=await db.from('personalized_rules').update({ativa:!r.ativa}).eq('id',r.id);if(error){status.textContent='Não foi possível alterar a regra.';b.disabled=false;}else await carregar();};const e=el('button','Editar');e.type='button';e.onclick=()=>editar(r);p.className='card-title';b.className='btn btn-outline';e.className='btn btn-outline';const card=el('div');card.className='card';const botoes=el('div');botoes.style.cssText='display:flex;flex-wrap:wrap;gap:8px';for(const n of [b,e]){n.style.cssText='width:auto;flex:1 1 100px;min-height:44px;margin:0;padding:8px 12px';}card.style.padding='12px';botoes.append(b,e);card.append(p,botoes);lista.append(card);}
  const eventos=await db.from('personalized_rule_events').select('acao,conteudo,executed_at,invalidated_at').eq('patient_id',paciente).order('executed_at',{ascending:false}).limit(50);
  if(!eventos.error)for(const e of eventos.data){const p=el('p',new Date(e.executed_at).toLocaleString('pt-BR')+' - '+e.acao+': '+e.conteudo+(e.invalidated_at?' - Invalidado por correção do diário':''));p.className='card-text';eventosLista.append(p);}if(!eventosLista.children.length)eventosLista.append(el('p',eventos.error?'Histórico indisponível.':'Nenhum evento registrado.'));
  }
