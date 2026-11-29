@@ -149,3 +149,23 @@ and acao in ('substituir_exercicio','suspender_exercicio','suspender_treino')
 order by patient_id,regra_id,versao,data_referencia,acao,exercicio_alvo_id,exercicio_alternativo_id,exercicio_alternativo,prescricao_alternativa,id;
 revoke all on public.adaptacoes_treino_vigentes from public,anon,authenticated;
 grant select on public.adaptacoes_treino_vigentes to authenticated;
+
+-- AUD-03: histórico de transições mantido separadamente do estado vigente.
+alter table public.personalized_rule_events add column historico_transicoes jsonb not null default '[]'::jsonb;
+update public.personalized_rule_events
+set historico_transicoes=jsonb_build_array(jsonb_build_object('tipo','invalidacao','data',invalidated_at,'origem','estado_anterior_migracao'))
+where invalidated_at is not null;
+create function private.registrar_transicao_regra() returns trigger language plpgsql security invoker set search_path='' as $audit$
+begin
+ new.historico_transicoes:=old.historico_transicoes;
+ if old.invalidated_at is distinct from new.invalidated_at then
+  new.historico_transicoes:=old.historico_transicoes || jsonb_build_array(jsonb_build_object(
+   'tipo',case when new.invalidated_at is null then 'reativacao' else 'invalidacao' end,
+   'data',clock_timestamp(),'invalidacao_anterior',old.invalidated_at,'invalidacao_atual',new.invalidated_at,
+   'registro_id',new.registro_id,'versao',new.versao));
+ end if;
+ return new;
+end $audit$;
+create trigger registrar_transicao_regra before update on public.personalized_rule_events
+for each row execute function private.registrar_transicao_regra();
+revoke execute on function private.registrar_transicao_regra() from public,anon,authenticated;
