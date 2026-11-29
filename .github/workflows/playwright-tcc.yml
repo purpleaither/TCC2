@@ -55,12 +55,15 @@ jobs:
           EB_KEY: ${{ secrets.EB_KEY }}
         run: |
           mkdir -p test-results
-          npm ci --prefix tests/auditoria
           node tests/auditoria/candidata.mjs > /tmp/tcc-candidata.log 2>&1 &
-          curl --retry 8 --retry-max-time 30 --retry-connrefused --fail --silent http://127.0.0.1:8766/ -o /tmp/tcc-index
+          curl --retry 8 --retry-max-time 30 --retry-connrefused --fail --silent --show-error http://127.0.0.1:8766/ -o /tmp/tcc-index || { cat /tmp/tcc-candidata.log; exit 1; }
           cmp index.html /tmp/tcc-index
           curl --fail --silent http://127.0.0.1:8766/acesso.js -o /tmp/tcc-acesso
           cmp acesso.js /tmp/tcc-acesso
+          for modulo in regras-personalizadas substituicao-exercicio suspensao-exercicio suspensao-treino; do
+            curl --fail --silent --show-error "http://127.0.0.1:8766/services/$modulo.mjs" -o /tmp/tcc-modulo
+            cmp "services/$modulo.mjs" /tmp/tcc-modulo
+          done
           echo "TCC_BASE_URL=http://127.0.0.1:8766/" >> "$GITHUB_ENV"
           printf '%s\n' "$GITHUB_SHA" > test-results/commit-candidato.txt
       - name: Instruções e encerramento da navegação a pé
@@ -109,12 +112,12 @@ jobs:
           TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
           TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
         run: |
-          mv test-results/ci06-treino-historico.json test-results/ci06-chromium.json
+          if [ -f test-results/ci06-treino-historico.json ]; then mv test-results/ci06-treino-historico.json test-results/ci06-chromium.json; fi
           resultado=0
           firefox_home="$(mktemp -d)"
           HOME="$firefox_home" node tests/playwright-treino-historico.cjs || resultado=$?
           rm -rf "$firefox_home"
-          mv test-results/ci06-treino-historico.json test-results/ci06-firefox.json
+          if [ -f test-results/ci06-treino-historico.json ]; then mv test-results/ci06-treino-historico.json test-results/ci06-firefox.json; else resultado=1; fi
           exit "$resultado"
       - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-07 - Segurança e isolamento de dados
