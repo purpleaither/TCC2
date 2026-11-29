@@ -883,7 +883,7 @@ function renderProfessionalPlans(){
     edit.type="button";
     remove.type="button";
     edit.addEventListener("click",()=>editPlan(p.id));
-    remove.addEventListener("click",()=>deletePlan(p.id));
+    remove.addEventListener("click",()=>deletePlan(p.id,remove));
     actions.append(edit,remove);
     card.append(actions);
     root.append(card);
@@ -1472,16 +1472,24 @@ async function savePlan(event){
     message("Não foi possível salvar o plano. Verifique os dados e tente novamente.",true);
   }finally{busy=false;}
 }
-async function deletePlan(id){
+async function deletePlan(id,botao){
   if(!isProfessional()||busy||!confirm("Excluir este plano?"))return;
   busy=true;
+  const paciente=patientId;
+  const profissional=user?.id;
+  if(botao){botao.disabled=true;botao.textContent="Excluindo...";}
   try{
-    result(await supabase.from("care_plans").delete().eq("id",id));
+    const excluidos=result(await supabase.from("care_plans").delete().eq("id",id).select("id"));
+    if(!excluidos?.some(p=>p.id===id))throw Error("Plano não excluído");
+    if(user?.id!==profissional||patientId!==paciente)return;
+    plans=plans.filter(p=>p.id!==id);
     clearPlanForm();
-    await loadPatientData();
+    renderProfessionalPlans();
     message("Plano excluído.");
-  }catch(err){message("Não foi possível excluir o plano.",true);}
-  finally{busy=false;}
+  }catch(err){
+    if(user?.id===profissional&&patientId===paciente)message("Não foi possível excluir o plano.",true);
+  }
+  finally{busy=false;if(botao?.isConnected){botao.disabled=false;botao.textContent="Excluir";}}
 }
 function medidasAtivas(){
   return medidasRespiratorias.filter(([campo])=>campo!=="airway_dryness"||environmentalColumnsAvailable);
