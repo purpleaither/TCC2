@@ -90,3 +90,83 @@ do $$begin if (select count(*) from personalized_rule_events where condicao->>'c
 
 do $$begin if (select count(*) from symptom_record_versions)<>3 then raise exception 'Histórico de correções incorreto'; end if; end$$;
 reset role;
+
+-- Adaptações diárias: fixtures exclusivas do banco de testes.
+begin;
+insert into care_plans(id,physiotherapist_id,patient_id,title) values ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','Plano fictício');
+insert into plan_exercises(id,plan_id,exercise_name,series,frequency) values
+('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','Original',5,'1 vez'),
+('20000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','Alternativo',3,'1 vez'),
+('20000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000001','Outro',3,'1 vez');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+insert into personalized_rules(patient_id,nome,campo,operador,valor,acao,conteudo,exercicio_alvo_id,exercicio_alternativo_id,prescricao_alternativa) values
+('00000000-0000-0000-0000-000000000002','Substituição SQL','pain_rest','gte','8','substituir_exercicio','Teste fictício','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','{"series":2,"repetitions":"8","frequency":"1 vez","instructions":"Teste"}');
+insert into personalized_rules(patient_id,nome,campo,operador,valor,acao,conteudo,exercicio_alvo_id) values
+('00000000-0000-0000-0000-000000000002','Suspensão SQL','pain_rest','gte','8','suspender_exercicio','Teste fictício','20000000-0000-0000-0000-000000000001');
+insert into personalized_rules(patient_id,nome,campo,operador,valor,acao,conteudo) values
+('00000000-0000-0000-0000-000000000002','Integral SQL','pain_rest','gte','8','suspender_treino','Teste fictício');
+update personalized_rules set ativa=true where nome='Substituição SQL';
+do $$begin
+ if not exists(select 1 from personalized_rules where nome='Substituição SQL' and ativa and exercicio_alternativo->>'exercise_name'='Alternativo') then raise exception 'Substituição não ativada'; end if;
+ for i in 1..2 loop
+ begin
+ update personalized_rules set ativa=true where nome=case i when 1 then 'Suspensão SQL' else 'Integral SQL' end;
+ raise exception 'Conflito permitido';
+ exception when check_violation then null; end;
+ end loop;
+ begin
+ insert into personalized_rules(patient_id,nome,campo,operador,valor,acao,conteudo) values ('00000000-0000-0000-0000-000000000002','Restrita','mood','eq','"Bem"','suspender_treino','Teste');
+ raise exception 'Variável restrita permitida';
+ exception when check_violation then null; end;
+end$$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+insert into symptom_records(patient_id,pain_rest) values(auth.uid(),9);
+do $$declare e record;begin
+ select * into strict e from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null;
+ if e.data_referencia<>(now() at time zone 'America/Sao_Paulo')::date or e.prescricao_alternativa->>'series'<>'2' then raise exception 'Snapshot incorreto';end if;
+ begin
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),'[{"exercise_id":"20000000-0000-0000-0000-000000000001","exercise_name":"Original"}]');
+ raise exception 'Original indevidamente permitido';
+ exception when raise_exception then if sqlerrm<>'Exercício original substituído hoje' then raise;end if;end;
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),jsonb_build_array(jsonb_build_object('exercise_id',e.exercicio_alternativo_id,'exercise_name','Alternativo','exercicio_original_id',e.exercicio_alvo_id,'evento_regra_id',e.id,'series',2)));
+end$$;
+update symptom_records set pain_rest=0 where pain_rest=9;
+do $$begin if exists(select 1 from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null) then raise exception 'Correção não invalidou substituição';end if;end$$;
+update symptom_records set pain_rest=9 where pain_rest=0;
+do $$begin if (select count(*) from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null)<>1 then raise exception 'Correção não reativou substituição';end if;end$$;
+update symptom_records set pain_rest=0 where pain_rest=9;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+update personalized_rules set ativa=false where nome='Substituição SQL';
+update personalized_rules set ativa=true where nome='Suspensão SQL';
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+insert into symptom_records(patient_id,pain_rest) values(auth.uid(),9);
+do $$begin
+ if not exists(select 1 from personalized_rule_events where acao='suspender_exercicio' and invalidated_at is null) then raise exception 'Suspensão não executada';end if;
+ begin
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),'[{"exercise_id":"20000000-0000-0000-0000-000000000001","exercise_name":"Original"}]');
+ raise exception 'Suspenso indevidamente permitido';
+ exception when raise_exception then if sqlerrm<>'Exercício suspenso hoje' then raise;end if;end;
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),'[{"exercise_id":"20000000-0000-0000-0000-000000000003","exercise_name":"Outro"}]');
+end$$;
+update symptom_records set pain_rest=0 where pain_rest=9;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+update personalized_rules set ativa=false where nome='Suspensão SQL';
+update personalized_rules set ativa=true where nome='Integral SQL';
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+insert into symptom_records(patient_id,pain_rest) values(auth.uid(),9);
+do $$begin
+ if not exists(select 1 from personalized_rule_events where acao='suspender_treino' and invalidated_at is null) then raise exception 'Suspensão integral não executada';end if;
+ begin
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),'[{"exercise_id":"20000000-0000-0000-0000-000000000003","exercise_name":"Outro"}]');
+ raise exception 'Treino suspenso indevidamente permitido';
+ exception when raise_exception then if sqlerrm<>'Treino suspenso hoje' then raise;end if;end;
+end$$;
+reset role;
+update personalized_rule_events set data_referencia=(now() at time zone 'America/Sao_Paulo')::date-1 where acao='suspender_treino';
+set local role authenticated;
+insert into workout_sessions(patient_id,exercises) values(auth.uid(),'[{"exercise_id":"20000000-0000-0000-0000-000000000003","exercise_name":"Outro"}]');
+reset role;
+do $$begin if (select series from plan_exercises where id='20000000-0000-0000-0000-000000000001')<>5 then raise exception 'Plano original alterado';end if;end$$;
+rollback;
+select 'Testes de adaptação SQL aprovados' as resultado;
