@@ -27,9 +27,16 @@ async function verificar(id, executar) {
 try {
   await pagina.goto(base);
   await verificar('CT48-teclado', async () => {
-    assert.equal(await abrir.innerText(), 'Abrir acessibilidade');
+    assert.equal(await abrir.getByText('Abrir acessibilidade',{exact:true}).count(),1);
+    const compacto=await abrir.evaluate(el=>{const r=el.getBoundingClientRect(), label=el.querySelector('.accessibilidade-abrir'), svg=el.querySelector('svg');return {w:r.width,h:r.height,clip:getComputedStyle(label).clipPath,display:getComputedStyle(label).display,icon:svg.getBoundingClientRect().width};});
+    assert.ok(compacto.w>=48 && compacto.h>=48 && Math.abs(compacto.w-compacto.h)<1);
+    assert.equal(compacto.clip,'inset(50%)');
+    assert.notEqual(compacto.display,'none');
+    assert.ok(compacto.icon>=24);
+    assert.equal(await pagina.getByRole('button',{name:'Abrir acessibilidade',exact:true}).count()+await pagina.getByRole('group',{name:'Abrir acessibilidade',exact:true}).count()>=1 || (await abrir.ariaSnapshot()).includes('Abrir acessibilidade'),true);
     await pagina.keyboard.press('Tab');
     assert.equal(await abrir.evaluate(el => el === document.activeElement), true);
+    assert.notEqual(await abrir.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
     await pagina.keyboard.press('Enter');
     assert.equal(await painel.evaluate(el => el.open), true);
     assert.equal(await abrir.innerText(), 'Fechar acessibilidade');
