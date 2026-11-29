@@ -1433,7 +1433,7 @@ function configurarDiarioRespiratorio(){
   for(const [campo, rotulo, maximo] of medidasAtivas()){
     const etapa=el(misto?"div":"section",undefined,misto?"choices":"card");
     if(!misto)etapa.dataset.etapaDiario="respiratorio";
-    const perguntas={dyspnea_rest:"Quanta falta de ar você sentiu em repouso?",dyspnea_exertion:"Quanta falta de ar você sentiu ao se mexer?",cough_level:"Quanto você tossiu?",secretion_level:"Quanto catarro você teve?",airway_dryness:"Quanto ressecamento ou irritação você sentiu nas vias aéreas?"};
+    const perguntas={dyspnea_rest:"Quanta falta de ar você sentiu em repouso?",dyspnea_exertion:"Quanta falta de ar você sentiu ao se mexer?",cough_level:"Com que frequência você tossiu hoje?",secretion_level:"Hoje, quanto foi difícil eliminar o catarro?",airway_dryness:"Hoje você sentiu ressecamento no nariz, na garganta ou na boca?"};
     const pergunta=perguntas[campo]||rotulo;
     const titulo=el(misto?"p":"h2",maximo===10?pergunta+" (0 = nenhuma falta de ar; 10 = falta de ar máxima)":pergunta,"choices-label");
     titulo.id=campo+"Titulo";
@@ -1448,7 +1448,8 @@ function configurarDiarioRespiratorio(){
     grupo.setAttribute("aria-labelledby",titulo.id);
     etapa.append(titulo);
     for(let nota=0;nota<=maximo;nota++){
-      const botao=el("button",maximo===10?String(nota):niveisRespiratorios[nota],"choice-btn");
+      const respostas={cough_level:["Não tossi","Poucas vezes","Várias vezes","O tempo todo"],secretion_level:["Não tive catarro","Fácil","Um pouco difícil","Muito difícil"],airway_dryness:["Não senti","Senti um pouco","Senti bastante","Senti muito"]};
+      const botao=el("button",maximo===10?String(nota):(respostas[campo]||niveisRespiratorios)[nota],"choice-btn");
       botao.type="button";
       botao.value=nota;
       botao.setAttribute("aria-pressed","false");
