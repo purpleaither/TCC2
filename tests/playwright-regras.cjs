@@ -100,7 +100,25 @@ const server=http.createServer((req,res)=>{
  assert.equal(saved.acao,action);assert.equal(saved.ativa,false);
  assert.equal(saved.exercicio_alvo_id,individual?'a':null);
  assert.equal(saved.exercicio_alternativo_id,action==='substituir_exercicio'?'b':null);
- if(action==='substituir_exercicio')assert.deepEqual(saved.prescricao_alternativa,{series:2,repetitions:'8',duration:'',frequency:'1 vez',instructions:'Prescrição fictícia'});
+ if(action==='substituir_exercicio'){
+ assert.deepEqual(saved.prescricao_alternativa,{series:2,repetitions:'8',duration:'',frequency:'1 vez',instructions:'Prescrição fictícia',rest_seconds:null,inspiratory_hold_seconds:null});
+ const linha=p.getByText(saved.nome+' - Desativada',{exact:true});
+ await linha.waitFor();
+ const editar=p.getByRole('button',{name:'Editar'}).nth(count);
+ await editar.click();
+ const descanso=p.getByLabel('Descanso entre séries (segundos)',{exact:true});
+ const sustento=p.getByLabel('Sustento inspiratório (segundos)',{exact:true});
+ assert.equal(await descanso.inputValue(),'');assert.equal(await sustento.inputValue(),'');
+ await descanso.fill('30');await sustento.fill('4');
+ await p.getByRole('button',{name:'Salvar edição'}).click();
+ await page.waitForFunction(id=>fixture.rules.find(r=>r.id===id).prescricao_alternativa.rest_seconds===30,saved.id);
+ await p.getByRole('button',{name:'Criar regra',exact:true}).waitFor({state:'hidden'});
+ await editar.click();
+ await page.waitForFunction(()=>document.querySelector('[aria-label="Descanso entre séries (segundos)"]')?.value==='30');
+ assert.equal(await sustento.inputValue(),'4');
+ await p.getByRole('button',{name:'Cancelar edição'}).click();
+ console.log('AUD-04J: aprovado - '+name);
+ }
  else assert.equal(saved.prescricao_alternativa,null);
  }
  await page.evaluate(async()=>{fixture.events.push({patient_id:'p1',acao:'orientacao',conteudo:'Visível',invalidated_at:null,executed_at:new Date().toISOString()},{patient_id:'p1',acao:'orientacao',conteudo:'Invalidada',invalidated_at:'2026-11-28',executed_at:new Date().toISOString()},{patient_id:'p1',acao:'alerta',conteudo:'Privado',invalidated_at:null,executed_at:new Date().toISOString()},{patient_id:'p2',acao:'mensagem',conteudo:'Outro paciente',invalidated_at:null,executed_at:new Date().toISOString()});await orient();});
