@@ -37,6 +37,16 @@ export function aplicarSubstituicoes(exercicios, eventos, agora = new Date()) {
     if (!substituicaoVigente(evento, agora)) continue;
     const alvo = evento.exercicio_alvo_id;
     if (substituicoes.has(alvo)) {
+      const anterior = substituicoes.get(alvo);
+      const canon = obj => JSON.stringify(Object.entries(obj ?? {}).sort(([a],[b]) => a.localeCompare(b)));
+      if (anterior.regra_id && anterior.regra_id === evento.regra_id &&
+          anterior.versao === evento.versao &&
+          anterior.exercicio_alternativo_id === evento.exercicio_alternativo_id &&
+          canon(anterior.prescricao_alternativa) === canon(evento.prescricao_alternativa) &&
+          canon(anterior.exercicio_alternativo) === canon(evento.exercicio_alternativo)) {
+        if (String(evento.id) < String(anterior.id)) substituicoes.set(alvo, evento);
+        continue;
+      }
       throw new Error('Existem regras conflitantes para este exercício.');
     }
     substituicoes.set(alvo, evento);
