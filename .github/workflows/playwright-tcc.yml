@@ -96,6 +96,14 @@ jobs:
           TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/playwright-sintomas-clima.cjs
       - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
+        name: CI-05B - Diário respiratório e misto
+        env:
+          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTEDOIS_EMAIL: ${{ secrets.TEST_PACIENTEDOIS_EMAIL }}
+          TEST_PACIENTEDOIS_PASSWORD: ${{ secrets.TEST_PACIENTEDOIS_PASSWORD }}
+        run: node tests/playwright-diario-perfis.cjs
+      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-06A - Conclusão (Chromium) e histórico de exercícios
         env:
           TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
@@ -127,14 +135,6 @@ jobs:
           TEST_PACIENTEDOIS_EMAIL: ${{ secrets.TEST_PACIENTEDOIS_EMAIL }}
           TEST_PACIENTEDOIS_PASSWORD: ${{ secrets.TEST_PACIENTEDOIS_PASSWORD }}
         run: node tests/playwright-seguranca.cjs
-      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
-        name: CI-05B - Diário respiratório e misto
-        env:
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTEDOIS_EMAIL: ${{ secrets.TEST_PACIENTEDOIS_EMAIL }}
-          TEST_PACIENTEDOIS_PASSWORD: ${{ secrets.TEST_PACIENTEDOIS_PASSWORD }}
-        run: node tests/playwright-diario-perfis.cjs
       - name: Consolidação das evidências técnicas
         if: always()
         uses: actions/upload-artifact@v4
