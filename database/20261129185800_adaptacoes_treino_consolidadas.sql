@@ -210,3 +210,21 @@ begin
  end loop;
  return new;
 end $$;
+
+-- AUD-06: integridade estrutural da prescrição alternativa.
+create or replace function private.prescricao_alternativa_valida(p jsonb) returns boolean
+language sql immutable set search_path='' as $aud06$
+select case when jsonb_typeof(p) is distinct from 'object' then false
+when jsonb_typeof(p->'series') is distinct from 'number' then false
+else coalesce((p->>'series')::numeric between 1 and 32767
+and trunc((p->>'series')::numeric)=(p->>'series')::numeric
+and coalesce(jsonb_typeof(p->'repetitions'),'null') in ('null','string')
+and coalesce(jsonb_typeof(p->'duration'),'null') in ('null','string')
+and jsonb_typeof(p->'frequency')='string'
+and jsonb_typeof(p->'instructions')='string'
+and coalesce(p->>'frequency','') ~ '[^[:space:]]'
+and coalesce(p->>'instructions','') ~ '[^[:space:]]'
+and (coalesce(p->>'repetitions','') ~ '[^[:space:]]' or coalesce(p->>'duration','') ~ '[^[:space:]]'),false) end;
+$aud06$;
+alter table public.personalized_rules add constraint regras_prescricao_alternativa_valida
+check (acao<>'substituir_exercicio' or private.prescricao_alternativa_valida(prescricao_alternativa));
