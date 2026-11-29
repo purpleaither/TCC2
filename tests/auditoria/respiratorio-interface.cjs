@@ -20,6 +20,7 @@ window.cenario = dominio => {
   menu(); navigate("sintomas");
 };
 window.cenarioParques = indicado => {
+  eventosTreino=[];
   plans=[{plan_exercises:[{id:"ex-ficticio",exercise_name:"Elevação de braços",
     exercise_source:"manual",indicacao_ar_livre:indicado}]}];
   renderPatientPlans();
