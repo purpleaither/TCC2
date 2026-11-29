@@ -18,10 +18,11 @@ const consultarAdaptacoes=async()=>latest;
 const result=r=>{if(r.error)throw r.error;return r.data;};
 const loadPatientData=async()=>renderPatientPlans();
 const message=t=>messages.push(t);
-`+trecho('function treinoAdaptado(', 'function renderWorkoutProgress(')+trecho('async function completePatientWorkout(', 'function renderProfessionalPlans(')+`
+`+trecho('let diaAdaptacoes=', 'async function consultarAdaptacoes(')+trecho('function treinoAdaptado(', 'function renderWorkoutProgress(')+trecho('async function completePatientWorkout(', 'function renderProfessionalPlans(')+`
 window.fixture={
- mount(events,exercises){plans=[{id:'p',title:'Plano fictício',plan_exercises:exercises}];eventosTreino=events;latest=events;currentPatientExercise=0;workoutCompletedInView=false;busy=false;saved=[];messages=[];treinosConcluidos=[];renderPatientPlans();},
+ mount(events,exercises){pararAtualizacaoAdaptacoes();plans=[{id:'p',title:'Plano fictício',plan_exercises:exercises}];eventosTreino=events;latest=events;currentPatientExercise=0;workoutCompletedInView=false;busy=false;saved=[];messages=[];treinosConcluidos=[];iniciarAtualizacaoAdaptacoes();renderPatientPlans();},
  change(events){latest=events;},
+ refresh:()=>atualizarAdaptacoesHoje(true),
  saved:()=>saved, messages:()=>messages, original:()=>plans[0].plan_exercises,
  history(){const d=new Date();renderWorkoutDay(d.getFullYear(),d.getMonth(),d.getDate());},
  complete:completePatientWorkout
@@ -39,7 +40,7 @@ const server=http.createServer((req,res)=>{
  let browser;
  try{
  browser=await type.launch();const page=await browser.newPage();
- await page.clock.install({time:new Date('2026-11-30T02:59:59Z')});
+ await page.clock.install({time:new Date('2026-11-30T02:50:00Z')});
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>!!window.fixture);
  const root=page.locator('#exNormalContainer');
  const plan=[{id:'a',exercise_name:'Original',series:5,position:1},{id:'b',exercise_name:'Outro',series:3,position:2}];
@@ -65,7 +66,24 @@ const server=http.createServer((req,res)=>{
  await page.evaluate(()=>fixture.complete());assert.equal(await page.evaluate(()=>fixture.saved().length),0);
  await mount([]);await next();await page.evaluate(e=>fixture.change([e]),total);await finish();await root.getByRole('heading',{name:'Treino suspenso hoje'}).waitFor();assert.equal(await page.evaluate(()=>fixture.saved().length),0);
  await mount([{...sub,invalidated_at:'2026-11-29T20:00:00Z'}]);await root.getByRole('heading',{name:'Original'}).waitFor();
- await page.clock.setFixedTime(new Date('2026-11-30T03:00:00Z'));await mount([sub,susp,total]);await root.getByRole('heading',{name:'Original'}).waitFor();
+ await page.clock.setFixedTime(new Date('2026-11-30T02:59:59Z'));
+ await mount([total]);await root.getByRole('heading',{name:'Treino suspenso hoje'}).waitFor();
+ await page.evaluate(()=>fixture.change([]));
+ await page.clock.setFixedTime(new Date('2026-11-30T03:00:00Z'));
+ await page.clock.runFor(1100);
+ await root.getByRole('heading',{name:'Original'}).waitFor();
+ console.log('AUD-05A: aprovado - '+name);
+ await mount([sub,susp,total]);await root.getByRole('heading',{name:'Original'}).waitFor();
+ console.log('AUD-05B: aprovado - '+name);
+ await page.clock.setFixedTime(new Date('2026-11-30T02:50:00Z'));
+ await mount([sub]);await root.getByRole('heading',{name:'Alternativo'}).waitFor();
+ await page.evaluate(async()=>{fixture.change([]);await fixture.refresh();});
+ await root.getByRole('heading',{name:'Original'}).waitFor();
+ console.log('AUD-05C: aprovado - '+name);
+ await mount([total]);await page.evaluate(async()=>{fixture.change(null);await fixture.refresh();});
+ await root.getByText('Não foi possível verificar o treino de hoje. Atualize a página.').waitFor();
+ await page.evaluate(()=>fixture.complete());assert.equal(await page.evaluate(()=>fixture.saved().length),0);
+ console.log('AUD-05D: aprovado - '+name);
  report.push({browser:name,status:'passed'});
  }catch(e){report.push({browser:name,status:'failed',error:String(e)});process.exitCode=1;}finally{if(browser)await browser.close();}
  }}finally{server.close();fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/regras-treino-playwright.json',JSON.stringify(report,null,2));console.log(report);}
