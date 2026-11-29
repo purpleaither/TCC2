@@ -2,7 +2,7 @@ name: Verificação Técnica e Funcional do MVP - CI
 run-name: Verificação Técnica e Funcional do MVP - ${{ github.run_number }}
 on:
   push:
-    branches: [main, regras-treino-diario]
+    branches: [main, regras-treino-diario, correcoes-regressao]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -31,7 +31,7 @@ jobs:
       - name: Preparação do ambiente de testes
         run: npm install --no-save playwright@1.58.2
       - name: Aguardar a publicação da versão avaliada
-        if: github.ref != 'refs/heads/regras-treino-diario'
+        if: github.ref != 'refs/heads/regras-treino-diario' && github.ref != 'refs/heads/correcoes-regressao'
         id: publicacao
         run: |
           mkdir -p test-results
@@ -48,7 +48,7 @@ jobs:
           echo 'A publicação não corresponde ao commit desta execução.' > test-results/commit-publicado.txt
           exit 1
       - name: Preparar servidor candidato
-        if: github.ref == 'refs/heads/regras-treino-diario'
+        if: github.ref == 'refs/heads/regras-treino-diario' || github.ref == 'refs/heads/correcoes-regressao'
         id: candidata
         env:
           EXERCISEBANK_API_KEY: ${{ secrets.EXERCISEBANK_API_KEY }}
