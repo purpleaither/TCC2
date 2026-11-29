@@ -12,3 +12,20 @@ test('categoria sem ordenação',()=>assert.equal(avaliar({campo:'fatigue',opera
 import {test as testeResp} from 'node:test';
 import assertResp from 'node:assert/strict';
 testeResp('variáveis respiratórias respeitam escalas e ausência',()=>{for(const campo of ['dyspnea_rest','dyspnea_exertion','cough_level','secretion_level','airway_dryness']){const r={campo,operador:'gte',valor:2};assertResp.equal(avaliar(r,2),true);assertResp.equal(avaliar(r,1),false);assertResp.equal(avaliar(r,null),false);assertResp.equal(avaliar(r,11),false);if(!campo.startsWith('dyspnea'))assertResp.equal(avaliar(r,4),false);}});
+
+import {dataBrasilia,validarSubstituicao,aplicarSubstituicoes,registrarExercicioRealizado} from '../services/substituicao-exercicio.mjs';
+import {validarSuspensao,aplicarSuspensoes,validarConclusaoExercicio,filtrarExerciciosDisponiveis} from '../services/suspensao-exercicio.mjs';
+import {validarSuspensaoTreino,aplicarSuspensaoTreino,validarConclusaoTreino} from '../services/suspensao-treino.mjs';
+const agora=new Date('2026-11-30T02:59:59Z'), depois=new Date('2026-11-30T03:00:00Z');
+const plano=[{id:'a',exercise_name:'Original',series:5},{id:'b',exercise_name:'Outro'}];
+const sub={id:'ev1',acao:'substituir_exercicio',campo:'pain_rest',exercicio_alvo_id:'a',exercicio_alternativo:{id:'c',exercise_name:'Alternativo'},prescricao_alternativa:{series:2,repetitions:'8',frequency:'1 vez',instructions:'Orientação fictícia'},data_referencia:'2026-11-29'};
+const susp={id:'ev2',acao:'suspender_exercicio',campo:'pain_rest',exercicio_alvo_id:'a',data_referencia:sub.data_referencia};
+const total={id:'ev3',acao:'suspender_treino',campo:'pain_rest',data_referencia:sub.data_referencia};
+test('substituição preserva plano e registra prescrição realizada',()=>{assert.equal(validarSubstituicao(sub,plano),true);const x=aplicarSubstituicoes(plano,[sub],agora)[0];assert.equal(x.id,'c');assert.equal(x.series,2);assert.equal(plano[0].series,5);assert.equal(registrarExercicioRealizado(x).exercicio_original_id,'a');assert.equal(registrarExercicioRealizado(x).evento_regra_id,'ev1');});
+test('expiração à meia-noite de Brasília',()=>{assert.equal(dataBrasilia(agora),'2026-11-29');assert.equal(dataBrasilia(depois),'2026-11-30');assert.equal(aplicarSubstituicoes(plano,[sub],depois)[0].id,'a');assert.equal(aplicarSuspensoes(plano,[susp],depois)[0].suspenso,undefined);assert.equal(aplicarSuspensaoTreino(plano,[total],depois).pode_concluir,true);});
+test('evento invalidado não adapta treino',()=>{assert.equal(aplicarSubstituicoes(plano,[{...sub,invalidated_at:agora.toISOString()}],agora)[0].id,'a');assert.equal(aplicarSuspensaoTreino(plano,[{...total,invalidated_at:agora.toISOString()}],agora).suspenso,false);});
+test('suspensão individual mantém outros exercícios',()=>{assert.equal(validarSuspensao(susp,plano),true);assert.equal(aplicarSuspensoes(plano,[susp],agora)[0].pode_concluir,false);assert.throws(()=>validarConclusaoExercicio(plano[0],[susp],agora));assert.deepEqual(filtrarExerciciosDisponiveis(plano,[susp],agora).map(x=>x.id),['b']);});
+test('suspensão integral impede conclusão',()=>{assert.equal(validarSuspensaoTreino(total),true);assert.equal(aplicarSuspensaoTreino(plano,[total],agora).status,'Treino suspenso hoje');assert.throws(()=>validarConclusaoTreino([total],agora));});
+test('variáveis restritas nas três ações',()=>{for(const campo of ['mood','activity_level','airway_dryness']){assert.throws(()=>validarSubstituicao({...sub,campo},plano));assert.throws(()=>validarSuspensao({...susp,campo},plano));assert.throws(()=>validarSuspensaoTreino({...total,campo}));}});
+test('prescrição incompleta e alvo inválido',()=>{assert.throws(()=>validarSubstituicao({...sub,prescricao_alternativa:{}},plano));assert.throws(()=>validarSuspensao({...susp,exercicio_alvo_id:'x'},plano));assert.throws(()=>validarSuspensaoTreino({...total,exercicio_alvo_id:'a'}));});
+test('conflitos não escolhem conduta',()=>{assert.throws(()=>aplicarSubstituicoes(plano,[sub,{...sub,id:'ev4'}],agora));assert.throws(()=>aplicarSuspensoes(aplicarSubstituicoes(plano,[sub],agora),[susp],agora));});
