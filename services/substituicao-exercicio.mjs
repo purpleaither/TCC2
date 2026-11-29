@@ -23,6 +23,9 @@ export function validarSubstituicao(regra, exercicios) {
       (!p.repetitions?.trim() && !p.duration?.trim())) {
     throw new Error('Defina a prescrição do exercício alternativo.');
   }
+  for (const k of ['rest_seconds','inspiratory_hold_seconds']) {
+    if (p[k] != null && (!Number.isInteger(p[k]) || p[k]<0 || p[k]>2147483647)) throw new Error('Tempo inválido.');
+  }
   return true;
 }
 
@@ -63,6 +66,8 @@ export function aplicarSubstituicoes(exercicios, eventos, agora = new Date()) {
       duration: prescricao.duration ?? null,
       frequency: prescricao.frequency,
       instructions: prescricao.instructions,
+      rest_seconds: prescricao.rest_seconds ?? null,
+      inspiratory_hold_seconds: prescricao.inspiratory_hold_seconds ?? null,
       substituido: true,
       exercicio_original_id: original.id,
       exercicio_original_nome: original.exercise_name,
@@ -82,6 +87,8 @@ export function registrarExercicioRealizado(exercicio) {
     duration: exercicio.duration,
     frequency: exercicio.frequency,
     instructions: exercicio.instructions,
+    rest_seconds: exercicio.rest_seconds ?? null,
+    inspiratory_hold_seconds: exercicio.inspiratory_hold_seconds ?? null,
     substituido: Boolean(exercicio.substituido),
     exercicio_original_id: exercicio.exercicio_original_id ?? null,
     evento_regra_id: exercicio.evento_regra_id ?? null
