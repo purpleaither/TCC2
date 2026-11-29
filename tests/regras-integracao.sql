@@ -144,6 +144,26 @@ do $$declare e record;begin
  exception when raise_exception then if sqlerrm<>'Substituição incompatível' then raise;end if;end;
  insert into workout_sessions(patient_id,exercises) values(auth.uid(),jsonb_build_array(jsonb_build_object('exercise_id',e.exercicio_alternativo_id,'exercise_name','Alternativo','exercicio_original_id',e.exercicio_alvo_id,'evento_regra_id',e.id,'series',2,'repetitions','8','frequency','1 vez','instructions','Teste')));
 end$$;
+-- AUD-04G: rejeitar tempos não prescritos na conclusão.
+do $aud04$
+declare e record; item jsonb; k text; v jsonb;
+begin
+ select * into strict e from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null;
+ item:=jsonb_build_object('exercise_id',e.exercicio_alternativo_id,'exercise_name','Alternativo','exercicio_original_id',e.exercicio_alvo_id,'evento_regra_id',e.id,'series',2,'repetitions','8','frequency','1 vez','instructions','Teste');
+ foreach k in array array['rest_seconds','inspiratory_hold_seconds'] loop
+  foreach v in array array['30'::jsonb,'-1'::jsonb,'1.5'::jsonb,'"30"'::jsonb] loop
+   begin
+    insert into workout_sessions(patient_id,exercises) values(auth.uid(),jsonb_build_array(item||jsonb_build_object(k,v)));
+    raise exception 'AUD-04G: manipulação permitida';
+   exception when raise_exception then
+    if sqlerrm<>'Prescrição alternativa incompatível' then raise; end if;
+   end;
+  end loop;
+ end loop;
+ insert into workout_sessions(patient_id,exercises) values(auth.uid(),jsonb_build_array(item||'{"rest_seconds":null,"inspiratory_hold_seconds":null}'::jsonb));
+ raise notice 'AUD-04G: aprovado';
+end;
+$aud04$;
 -- AUD-02: dois registros válidos, uma adaptação efetiva.
 insert into symptom_records(patient_id,pain_rest) values(auth.uid(),10);
 do $$begin
