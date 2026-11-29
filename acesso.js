@@ -3,7 +3,7 @@ import { montarRegras, mostrarOrientacoes } from './services/regras-personalizad
 
 import {criarGuiaAoArLivre} from "./services/outdoorGuide.js";
 
-import {avisoFaltaDeAr, catalogoRespiratorio, dominioDoDiario, medidasRespiratorias, niveisRespiratorios, resumoRespiratorio} from "./data/respiratorio.js";
+import {avisoFaltaDeAr, catalogoRespiratorio, dominioDoDiario, medidasRespiratorias, niveisRespiratorios, respostasRespiratorias, resumoRespiratorio} from "./data/respiratorio.js";
 
 import {camposQualidadeAr} from "./data/ambiente.js";
 
@@ -918,11 +918,12 @@ function renderProfessionalMonitoring(windows, periodRecords){
   const sintomas = el("div");
   const dominio = dominioDoDiario(plans);
   const indicadores = [];
+  if(dominio!=="musculoesqueletico") sintomas.append(el("p","Tosse, catarro e ressecamento: os códigos de 0 a 3 são preservados no histórico. As perguntas e os significados das respostas mudaram; não compare diretamente registros de escalas diferentes.","card-text-small"));
   if(dominio!=="respiratorio")indicadores.push(
     ["stiffness", "Rigidez", levels], ["fatigue", "Cansaço", levels]);
   if(dominio!=="musculoesqueletico")
     for(const [campo, titulo, maximo] of medidasRespiratorias)
-      indicadores.push([campo, titulo, maximo===3?niveisRespiratorios:10]);
+      indicadores.push([campo, titulo, maximo===3?['0','1','2','3']:10]);
   indicadores.push(["activity_level", "Nível de atividade física", levels]);
 
   for (const [key, title, escala] of indicadores) {
@@ -1448,8 +1449,7 @@ function configurarDiarioRespiratorio(){
     grupo.setAttribute("aria-labelledby",titulo.id);
     etapa.append(titulo);
     for(let nota=0;nota<=maximo;nota++){
-      const respostas={cough_level:["Não tossi","Poucas vezes","Várias vezes","O tempo todo"],secretion_level:["Não tive catarro","Fácil","Um pouco difícil","Muito difícil"],airway_dryness:["Não senti","Senti um pouco","Senti bastante","Senti muito"]};
-      const botao=el("button",maximo===10?String(nota):(respostas[campo]||niveisRespiratorios)[nota],"choice-btn");
+      const botao=el("button",maximo===10?String(nota):(respostasRespiratorias[campo]||niveisRespiratorios)[nota],"choice-btn");
       botao.type="button";
       botao.value=nota;
       botao.setAttribute("aria-pressed","false");
@@ -2096,7 +2096,7 @@ function abrirCorrecaoRegistro(id){
     ["pain_movement_comparison","Dor em movimento em relação à habitual",textos(["Menos dor","A mesma dor","Mais dor","Não sei comparar"])],
     ["stiffness","Rigidez",textos(levels)],["fatigue","Cansaço",textos(levels)],
     ["mood","Humor",textos(moods)],["activity_level","Atividade física",textos(levels)],
-    ...medidasRespiratorias.map(([campo,rotulo,maximo])=>[campo,rotulo,maximo===10?numeros(10):niveisRespiratorios.map((v,i)=>[i,v])])
+    ...medidasRespiratorias.map(([campo,rotulo,maximo])=>[campo,rotulo,maximo===10?numeros(10):(respostasRespiratorias[campo]||niveisRespiratorios).map((v,i)=>[i,v])])
   ];
   const controles=[];
   for(const [campo,rotulo,opcoes] of definicoes){

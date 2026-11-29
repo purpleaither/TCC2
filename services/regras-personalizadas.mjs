@@ -1,3 +1,4 @@
+const respostasRespiratorias = {"cough_level":["Não tossi","Poucas vezes","Várias vezes","O tempo todo"],"secretion_level":["Não tive catarro","Fácil","Um pouco difícil","Muito difícil"],"airway_dryness":["Não senti","Senti um pouco","Senti bastante","Senti muito"]};
 export const campos = {
  pain_rest: ['Dor em repouso', null], pain_movement: ['Dor em movimento', null],
  stiffness: ['Rigidez',['Nenhuma','Leve','Moderada','Intensa']],
@@ -5,8 +6,8 @@ export const campos = {
  mood: ['Humor',['Bem','Regular','Desanimado']],
  dyspnea_rest: ['Falta de ar em repouso',null,10],
  dyspnea_exertion: ['Falta de ar ao se mexer',null,10],
- cough_level: ['Tosse',null,3], secretion_level: ['Secreção (catarro)',null,3],
- airway_dryness: ['Ressecamento ou irritação nas vias aéreas',null,3],
+ cough_level: ['Frequência da tosse',null,3], secretion_level: ['Dificuldade para eliminar catarro',null,3],
+ airway_dryness: ['Intensidade do ressecamento no nariz, garganta ou boca',null,3],
  activity_level: ['Atividade',['Nenhuma','Leve','Moderada','Intensa']]
 };
 export function avaliar(regra, valor) {
@@ -32,10 +33,10 @@ export function montarRegras(db, paciente, container) {
  nome.required=true;nome.maxLength=120;conteudo.required=true;conteudo.maxLength=2000;
  opts(campo,Object.entries(campos).map(([k,v])=>[k,v[0]]));
  opts(acao,[['mensagem','Mensagem'],['orientacao','Orientação'],['alerta','Alerta profissional']]);
- function atualizar(){const c=campos[campo.value][1];opts(operador,[['eq','Igual'],['ne','Diferente'],...(!c?[['gt','Maior'],['gte','Maior ou igual'],['lt','Menor'],['lte','Menor ou igual']]:[])]);opts(valor,(c||Array.from({length:(campos[campo.value][2]??10)+1},(_,i)=>i)).map(v=>[v,campos[campo.value][2]===3?['Ausente','Leve','Moderada','Intensa'][v]:String(v)]));}
+ function atualizar(){const c=campos[campo.value][1];opts(operador,[['eq','Igual'],['ne','Diferente'],...(!c?[['gt','Maior'],['gte','Maior ou igual'],['lt','Menor'],['lte','Menor ou igual']]:[])]);opts(valor,(c||Array.from({length:(campos[campo.value][2]??10)+1},(_,i)=>i)).map(v=>[v,campos[campo.value][2]===3?respostasRespiratorias[campo.value][v]:String(v)]));}
  const atualizarCampos=()=>{atualizar();simValor.replaceChildren(...Array.from(valor.options,o=>o.cloneNode(true)));};
  campo.onchange=atualizarCampos;atualizarCampos();
- const aviso=el('p','A condição utiliza o valor registrado no diário do dia. Estas regras não são protocolos validados.');aviso.className='card-text';form.append(aviso);
+ const aviso=el('p','A condição utiliza o valor registrado no diário do dia. Estas regras não são protocolos validados. Revise as regras existentes de tosse, catarro e ressecamento: as escalas do diário mudaram.');aviso.className='card-text';form.append(aviso);
  label('Nome',nome);label('SE - variável',campo);label('Condição',operador);label('Valor',valor);label('ENTÃO - ação',acao);label('Conteúdo',conteudo);
  const salvar=el('button','Criar regra desativada');salvar.type='submit';salvar.className='btn';form.append(salvar);
  let editando=null;

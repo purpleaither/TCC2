@@ -6,6 +6,7 @@ export const medidasRespiratorias = [
   ['airway_dryness', 'Ressecamento ou irritação nas vias aéreas', 3]
 ];
 
+export const respostasRespiratorias = {"cough_level":["Não tossi","Poucas vezes","Várias vezes","O tempo todo"],"secretion_level":["Não tive catarro","Fácil","Um pouco difícil","Muito difícil"],"airway_dryness":["Não senti","Senti um pouco","Senti bastante","Senti muito"]};
 export const niveisRespiratorios = ['Ausente', 'Leve', 'Moderada', 'Intensa'];
 export const avisoFaltaDeAr = 'Pause os exercícios agora e procure atendimento presencial no HUB ou na rede de urgência. Se a falta de ar for intensa neste momento, ligue para o SAMU (192).';
 
@@ -18,7 +19,7 @@ export function dominioDoDiario(planos) {
 export function resumoRespiratorio(registro) {
   return medidasRespiratorias.filter(([campo]) => Number.isInteger(registro[campo]))
     .map(([campo, rotulo, maximo]) => rotulo + ': ' +
-      (maximo === 10 ? registro[campo] + '/10' : niveisRespiratorios[registro[campo]]))
+      (maximo === 10 ? registro[campo] + '/10' : String(registro[campo]) + '/3 (escala registrada)'))
     .join(' · ');
 }
 
