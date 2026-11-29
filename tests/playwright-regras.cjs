@@ -105,7 +105,7 @@ const server=http.createServer((req,res)=>{
  assert.deepEqual(saved.prescricao_alternativa,{series:2,repetitions:'8',duration:'',frequency:'1 vez',instructions:'Prescrição fictícia',rest_seconds:null,inspiratory_hold_seconds:null});
  const linha=p.getByText(saved.nome+' - Desativada',{exact:true});
  await linha.waitFor();
- const editar=p.locator('.card').filter({has:linha}).getByRole('button',{name:'Editar',exact:true});
+ const editar=linha.locator('..').getByRole('button',{name:'Editar',exact:true});
  await editar.click();
  const descanso=p.getByLabel('Descanso entre séries (segundos)',{exact:true});
  const sustento=p.getByLabel('Sustento inspiratório (segundos)',{exact:true});
