@@ -20,11 +20,11 @@ const server=http.createServer((req,res)=>{
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.evaluate(async()=>{
  const m=await import('/module.mjs');
- const rules=[],events=[];window.fixture={rules,events};
+ const rules=[],events=[],plans=[{id:'plan1',patient_id:'p1'}],exercises=[{id:'a',plan_id:'plan1',exercise_name:'Original'},{id:'b',plan_id:'plan1',exercise_name:'Alternativo'}];window.fixture={rules,events};
  const db={from(table){
  let filters=[],operation='select',payload,single=false;
  const q={select(){return q},eq(k,v){filters.push(r=>r[k]===v);return q},in(k,v){filters.push(r=>v.includes(r[k]));return q},is(k,v){filters.push(r=>r[k]===v);return q},order(){return q},limit(){return q},single(){single=true;return q},insert(v){operation='insert';payload=v;return q},update(v){operation='update';payload=v;return q},then(resolve,reject){
- const rows=table==='personalized_rules'?rules:events;
+ const rows=({personalized_rules:rules,personalized_rule_events:events,care_plans:plans,plan_exercises:exercises})[table];if(!rows)throw Error('Tabela inesperada: '+table);
  let data=rows.filter(r=>filters.every(f=>f(r)));
  if(operation==='insert'){const row={...payload,id:String(rules.length+1),ativa:false,versao:1};rows.push(row);data=[row];}
  if(operation==='update')data.forEach(r=>Object.assign(r,payload,{versao:r.versao+1}));
@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
  await p.getByRole('button',{name:'Nova regra'}).click();
  assert.equal(await p.getByLabel('Nome',{exact:true}).isVisible(),false);
  await p.getByLabel('Valor',{exact:true}).selectOption('7');
- assert.match(await p.locator('[aria-live=polite]').innerText(),/Com 7, a mensagem aparece.*Com 6, a mensagem não aparece.*Com 8, a mensagem aparece/);
+ assert.match(await p.locator('[aria-live=polite]').innerText(),/Com 7, a mensagem seria aplicada.*Com 6, a mensagem não seria aplicada.*Com 8, a mensagem seria aplicada/);
  assert.equal(await page.evaluate(()=>fixture.rules.length),0);
  await p.getByText('Mais opções',{exact:true}).click();
  await p.getByLabel('Nome',{exact:true}).fill('Regra fictícia');
@@ -49,12 +49,12 @@ const server=http.createServer((req,res)=>{
  await p.getByLabel('Valor',{exact:true}).selectOption('2');
  await p.getByLabel('ENTÃO - ação').selectOption('orientacao');
  await p.getByLabel('Conteúdo').fill('Orientação fictícia');
- assert.match(await p.locator('[aria-live=polite]').innerText(),/Várias vezes.*aparece/);
+ assert.match(await p.locator('[aria-live=polite]').innerText(),/Várias vezes, a orientação seria aplicada/);
  assert.equal(await page.evaluate(()=>fixture.rules.length),0);
  await p.getByRole('button',{name:'Criar regra',exact:true}).click();
  await p.getByText('Regra fictícia - Desativada').waitFor();
  await p.getByRole('button',{name:'Ativar',exact:true}).click();
- await p.getByText('Regra fictícia - Ativa',{exact:false}).waitFor();
+ await p.getByText('Regra fictícia - Ativa',{exact:true}).waitFor();
  await p.getByRole('button',{name:'Editar'}).click();
  assert.equal(await p.getByLabel('Valor',{exact:true}).inputValue(),'2');
  await p.getByLabel('Conteúdo').fill('Não salvar');
@@ -65,6 +65,44 @@ const server=http.createServer((req,res)=>{
  await p.getByRole('button',{name:'Salvar edição'}).click();
  await p.getByText('Regra fictícia - Desativada').waitFor();
  assert.equal(await page.evaluate(()=>fixture.rules[0].conteudo),'Revisada');
+ for(const action of ['mensagem','alerta','substituir_exercicio','suspender_exercicio','suspender_treino']){
+ await p.getByRole('button',{name:'Nova regra'}).click();
+ const field=p.getByLabel('SE - variável'), choice=p.getByLabel('ENTÃO - ação');
+ for(const restricted of ['mood','activity_level','airway_dryness']){
+ await field.selectOption(restricted);
+ assert.deepEqual(await choice.locator('option').evaluateAll(os=>os.map(o=>o.value)),['mensagem','orientacao','alerta']);
+ }
+ await field.selectOption('pain_rest');
+ assert.equal(await choice.locator('option').count(),6);
+ await choice.selectOption(action);
+ await p.getByLabel('Conteúdo').fill('Teste '+action);
+ const individual=['substituir_exercicio','suspender_exercicio'].includes(action);
+ assert.equal(await p.getByLabel('Exercício original',{exact:true}).isVisible(),individual);
+ if(individual){await p.getByLabel('Exercício original',{exact:true}).locator('option[value="a"]').waitFor({state:'attached'});await p.getByLabel('Exercício original',{exact:true}).selectOption('a');}
+ if(action==='substituir_exercicio'){
+ const alt=p.getByLabel('Exercício alternativo do plano',{exact:true});
+ assert.equal(await alt.locator('option[value="a"]').count(),0);
+ await alt.selectOption('b');
+ await p.getByLabel('Séries',{exact:true}).fill('2');
+ await p.getByLabel('Frequência',{exact:true}).fill('1 vez');
+ await p.getByLabel('Instruções',{exact:true}).fill('Prescrição fictícia');
+ const count=await page.evaluate(()=>fixture.rules.length);
+ await p.getByRole('button',{name:'Criar regra',exact:true}).click();
+ await p.getByText('Confira o exercício alternativo e preencha a prescrição completa.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>fixture.rules.length),count);
+ await p.getByLabel('Repetições',{exact:true}).fill('8');
+ }
+ const count=await page.evaluate(()=>fixture.rules.length);
+ await p.getByRole('button',{name:'Criar regra',exact:true}).click();
+ await page.waitForFunction(n=>fixture.rules.length===n+1,count);
+ await p.getByRole('button',{name:'Criar regra',exact:true}).waitFor({state:'hidden'});
+ const saved=await page.evaluate(()=>fixture.rules.at(-1));
+ assert.equal(saved.acao,action);assert.equal(saved.ativa,false);
+ assert.equal(saved.exercicio_alvo_id,individual?'a':null);
+ assert.equal(saved.exercicio_alternativo_id,action==='substituir_exercicio'?'b':null);
+ if(action==='substituir_exercicio')assert.deepEqual(saved.prescricao_alternativa,{series:2,repetitions:'8',duration:'',frequency:'1 vez',instructions:'Prescrição fictícia'});
+ else assert.equal(saved.prescricao_alternativa,null);
+ }
  await page.evaluate(async()=>{fixture.events.push({patient_id:'p1',acao:'orientacao',conteudo:'Visível',invalidated_at:null,executed_at:new Date().toISOString()},{patient_id:'p1',acao:'orientacao',conteudo:'Invalidada',invalidated_at:'2026-11-28',executed_at:new Date().toISOString()},{patient_id:'p1',acao:'alerta',conteudo:'Privado',invalidated_at:null,executed_at:new Date().toISOString()},{patient_id:'p2',acao:'mensagem',conteudo:'Outro paciente',invalidated_at:null,executed_at:new Date().toISOString()});await orient();});
  const patient=page.locator('#patient');assert.match(await patient.innerText(),/Visível/);assert.doesNotMatch(await patient.innerText(),/Invalidada|Privado|Outro paciente/);
  report.push({browser:name,status:'passed'});
