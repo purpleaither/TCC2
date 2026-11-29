@@ -160,12 +160,6 @@ const server=http.createServer((req,res)=>{
  const avaliar=()=>{eventos=records[0].pain_rest>=4?[{acao:'suspender_exercicio',exercicio_alvo_id:'a',data_referencia:dataBrasilia(),conteudo:'Conduta fictícia'}]:[];};
  const supabase={from(t){if(t==='personalized_rule_events'){const q={select:()=>q,eq:()=>q,in:()=>q,is:()=>q,order:()=>q,limit:async()=>({data:[],error:null})};return q;}if(t!=='symptom_records')throw Error(t);const q={insert(v){records=[{...v,id:'r1',recorded_at:'2026-11-29T12:00:00Z'}];avaliar();return q;},update(v){records[0]={...records[0],...v};avaliar();return q;},eq:()=>q,is:()=>q,select:()=>q,single:async()=>({data:{id:'r1'},error:null})};return q;}};
  const result=r=>r.data,loadPatientData=async()=>{},navigate=p=>{pagina=p;},message=(t,e)=>mensagens.push({t,e}),mostrarErroDiario=t=>{throw Error(t);},fecharClimaSheet=()=>{},consultarAdaptacoes=async()=>eventos,mostrarOrientacoes=m.mostrarOrientacoes,mostrarAdaptacoesDiario=m.mostrarAdaptacoesDiario;
- const executar=new Function('
- }catch(e){report.push({browser:name,status:'failed',error:String(e)});process.exitCode=1;}finally{if(browser)await browser.close();}
- }
- }finally{server.close();fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/regras-playwright.json',JSON.stringify(report,null,2));console.log(report);}
-})().catch(e=>{console.error(e);process.exitCode=1});
-,'ctx','fluxo','return (async()=>{'+Object.keys({}).join('')+'})()');
  // Execute the actual application handlers with a local, deterministic persistence fixture.
  const handlers=eval('(function(){'+fluxo+';return {saveSymptoms,abrirCorrecaoRegistro};})()');
  window.diarioFixture={handlers,get pagina(){return pagina;},mensagens};
