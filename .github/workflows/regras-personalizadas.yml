@@ -1,4 +1,4 @@
-name: Regras personalizadas
+name: AUD-01, AUD-02 e AUD-03 - Auditorias SQL
 on:
   push:
     branches: [main, regras-treino-diario]
