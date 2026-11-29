@@ -37,6 +37,11 @@ const server=http.createServer((req,res)=>{
  const p=page.locator('#prof');
  assert.equal(await p.getByLabel('Nome',{exact:true}).isVisible(),false);
  await p.getByRole('button',{name:'Nova regra'}).click();
+ assert.equal(await p.getByLabel('Nome',{exact:true}).isVisible(),false);
+ await p.getByLabel('Valor',{exact:true}).selectOption('7');
+ assert.match(await p.locator('[aria-live=polite]').innerText(),/Com 7, a mensagem aparece.*Com 6, a mensagem não aparece.*Com 8, a mensagem aparece/);
+ assert.equal(await page.evaluate(()=>fixture.rules.length),0);
+ await p.getByText('Mais opções',{exact:true}).click();
  await p.getByLabel('Nome',{exact:true}).fill('Regra fictícia');
  await p.getByLabel('SE - variável').selectOption('cough_level');
  assert.equal(await p.getByLabel('Valor',{exact:true}).locator('option').count(),4);
@@ -44,10 +49,9 @@ const server=http.createServer((req,res)=>{
  await p.getByLabel('Valor',{exact:true}).selectOption('2');
  await p.getByLabel('ENTÃO - ação').selectOption('orientacao');
  await p.getByLabel('Conteúdo').fill('Orientação fictícia');
- await p.getByLabel('Valor fictício para simulação').selectOption('2');
- await p.getByRole('button',{name:'Simular'}).click();
- await p.getByText('Condição atendida',{exact:true}).waitFor();
- await p.getByRole('button',{name:'Criar regra desativada'}).click();
+ assert.match(await p.locator('[aria-live=polite]').innerText(),/Várias vezes.*aparece/);
+ assert.equal(await page.evaluate(()=>fixture.rules.length),0);
+ await p.getByRole('button',{name:'Criar regra',exact:true}).click();
  await p.getByText('Regra fictícia - Desativada').waitFor();
  await p.getByRole('button',{name:'Ativar',exact:true}).click();
  await p.getByText('Regra fictícia - Ativa',{exact:false}).waitFor();
