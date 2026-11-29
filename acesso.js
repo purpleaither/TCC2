@@ -2153,6 +2153,8 @@ async function init(){
     });
   }catch(err){
     text("loginStatus","Não foi possível conectar ao serviço. Tente novamente mais tarde.");
+    $("loginLoading").hidden=true;
+    $("loginContent").hidden=false;
     return;
   }
 
