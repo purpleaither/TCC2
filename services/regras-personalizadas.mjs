@@ -22,9 +22,12 @@ export function montarRegras(db, paciente, container) {
  container.replaceChildren();
  if(!paciente)return;
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;return n;};
- const form=el('form'), status=el('p'), lista=el('div'), historico=el('details'), eventosLista=el('div');
+ const form=el('form'), status=el('p'), lista=el('div'), historico=el('details'), eventosLista=el('div'), painelLista=el('div'), painelFormulario=el('div');
+ painelFormulario.hidden=true;const tituloFormulario=el('h2','Nova regra');tituloFormulario.className='page-title';
+ function abrirFormulario(titulo){painelLista.hidden=true;painelFormulario.hidden=false;tituloFormulario.textContent=titulo;form.hidden=false;}
+ function fecharFormulario(){painelFormulario.hidden=true;painelLista.hidden=false;}
  form.className='card';form.hidden=true;status.className='card-text-small';historico.className='card monitoring-topic';historico.append(el('summary','Histórico de execução'),eventosLista);
- const nova=el('button','Nova regra');nova.type='button';nova.className='btn';nova.onclick=()=>{limparEdicao();form.hidden=false;cancelar.hidden=false;campo.focus();};
+ const nova=el('button','Nova regra');nova.type='button';nova.className='btn';nova.onclick=()=>{limparEdicao();abrirFormulario('Nova regra');cancelar.hidden=false;campo.focus();};
  status.setAttribute('role','status');
  const campo=el('select'), operador=el('select'), valor=el('select'), nome=el('input'), acao=el('select'), conteudo=el('textarea');
  const frase=el('div'), comparacao=el('span'), efeito=el('span'), previa=el('p'), mais=el('details');
@@ -57,17 +60,17 @@ export function montarRegras(db, paciente, container) {
  const regra=()=>({nome:nome.value.trim()||(campos[campo.value][0]+', '+termos[operador.value].replace(/^for /,'')+' '+rotulo(valor.value)).slice(0,120),campo:campo.value,operador:operador.value,valor:campos[campo.value][1]?valor.value:Number(valor.value),acao:acao.value,conteudo:conteudo.value,patient_id:paciente});
  function atualizarPrevia(){atualizarAdaptacao();const r=regra();comparacao.textContent=termos[r.operador];efeito.textContent=r.acao==='substituir_exercicio'?', substituir um exercício hoje:':r.acao==='suspender_exercicio'?', suspender um exercício hoje:':r.acao==='suspender_treino'?', suspender o treino hoje:':r.acao==='alerta'?', registrar um alerta para você:':r.acao==='orientacao'?', mostrar orientação para o paciente:':', mostrar para o paciente:';conteudo.setAttribute('aria-label',r.acao==='alerta'?'Texto do alerta para você':'Conteúdo');const valores=Array.from(valor.options,o=>campos[r.campo][1]?o.value:Number(o.value));const i=valores.indexOf(r.valor);previa.textContent=[i,i-1,i+1].filter(j=>j>=0&&j<valores.length).map(j=>'Com '+rotulo(valores[j])+', '+(acoesTreino.some(([a])=>a===r.acao)?'a adaptação':r.acao==='alerta'?'o alerta':'a '+(r.acao==='orientacao'?'orientação':'mensagem'))+(avaliar(r,valores[j])?' seria aplicada.':' não seria aplicada.')).join(' ');}
  campo.onchange=()=>{atualizar();atualizarAcoes();atualizarPrevia();};for(const n of [operador,valor,acao])n.onchange=atualizarPrevia;
- frase.append(el('span','Se'),campo,comparacao,valor,el('span','Então'),acao);conteudo.style.width='100%';previa.setAttribute('aria-live','polite');previa.className='card-text-small';
- mais.append(el('summary','Mais opções'));for(const [n,t] of [[operador,'Comparação'],[nome,'Nome personalizado (opcional)']]){const g=el('div');g.className='form-group';g.append(el('span',t),n);mais.append(g);}
+ frase.append(el('span','Se'),campo,operador,valor,el('span','Então'),acao);conteudo.style.width='100%';previa.setAttribute('aria-live','polite');previa.className='card-text-small';
+ nome.placeholder='Nome (opcional)';
  const aviso=el('p','Diário do dia. Regras não são protocolos validados.');aviso.className='card-text-small';
  const nota=el('p','Revise e ative após salvar.');nota.className='card-text-small';
  const salvar=el('button','Criar regra');salvar.type='submit';salvar.className='btn';
  let editando=null;
- const cancelar=el('button','Cancelar edição');cancelar.type='button';cancelar.className='btn btn-outline';cancelar.hidden=true;
- form.append(frase,adaptacao,conteudo,previa,mais,nota,salvar,cancelar,aviso);
- function limparEdicao(){editando=null;form.reset();campo.selectedIndex=0;atualizarAcoes();acao.value='mensagem';nome.value='';conteudo.value='';mais.open=false;atualizar();atualizarPrevia();salvar.textContent='Criar regra';cancelar.hidden=true;form.hidden=true;}
+ const cancelar=el('button','Voltar');cancelar.type='button';cancelar.className='btn btn-outline';cancelar.hidden=true;
+ form.append(frase,adaptacao,conteudo,nome,salvar,cancelar);
+ function limparEdicao(){editando=null;form.reset();campo.selectedIndex=0;atualizarAcoes();acao.value='mensagem';nome.value='';conteudo.value='';mais.open=false;atualizar();atualizarPrevia();salvar.textContent='Criar regra';cancelar.hidden=true;form.hidden=true;fecharFormulario();}
  cancelar.onclick=()=>{limparEdicao();status.textContent='Edição cancelada.';};
- async function editar(r){form.hidden=false;editando=r;nome.value=r.nome;campo.value=r.campo;atualizar();atualizarAcoes();operador.value=r.operador;valor.value=String(r.valor);acao.value=r.acao;conteudo.value=r.conteudo;await carregarExercicios();if(editando!==r)return;alvo.value=r.exercicio_alvo_id||'';preencherExercicios();alternativa.value=r.exercicio_alternativo_id||'';const p=r.prescricao_alternativa||{};series.value=p.series??'';repeticoes.value=p.repetitions??'';duracao.value=p.duration??'';frequencia.value=p.frequency??'';instrucoes.value=p.instructions??'';descanso.value=p.rest_seconds??'';sustento.value=p.inspiratory_hold_seconds??'';mais.open=r.operador!==padrao()||r.acao!=='mensagem';atualizarPrevia();salvar.textContent='Salvar edição';cancelar.hidden=false;status.textContent='A regra ficará desativada após salvar. Revise e ative novamente.';campo.focus();}
+ async function editar(r){abrirFormulario('Editar regra');editando=r;nome.value=r.nome;campo.value=r.campo;atualizar();atualizarAcoes();operador.value=r.operador;valor.value=String(r.valor);acao.value=r.acao;conteudo.value=r.conteudo;await carregarExercicios();if(editando!==r)return;alvo.value=r.exercicio_alvo_id||'';preencherExercicios();alternativa.value=r.exercicio_alternativo_id||'';const p=r.prescricao_alternativa||{};series.value=p.series??'';repeticoes.value=p.repetitions??'';duracao.value=p.duration??'';frequencia.value=p.frequency??'';instrucoes.value=p.instructions??'';descanso.value=p.rest_seconds??'';sustento.value=p.inspiratory_hold_seconds??'';mais.open=r.operador!==padrao()||r.acao!=='mensagem';atualizarPrevia();salvar.textContent='Salvar edição';cancelar.hidden=false;status.textContent='A regra ficará desativada após salvar. Revise e ative novamente.';campo.focus();}
  atualizar();atualizarPrevia();
  async function carregar(){
  const {data,error}=await db.from('personalized_rules').select('*').eq('patient_id',paciente);
@@ -84,7 +87,7 @@ export function montarRegras(db, paciente, container) {
  dados.prescricao_alternativa=sub?{series:Number(series.value),repetitions:repeticoes.value.trim(),duration:duracao.value.trim(),frequency:frequencia.value.trim(),instructions:instrucoes.value.trim(),rest_seconds:segundosOpcionais(descanso),inspiratory_hold_seconds:segundosOpcionais(sustento)}:null;
  if(individual&&!exercicios.some(x=>x.id===alvo.value)){status.textContent='Selecione um exercício do plano.';return;}
  if(sub&&(!exercicios.some(x=>x.id===alternativa.value)||alvo.value===alternativa.value||!Number.isSafeInteger(dados.prescricao_alternativa.series)||dados.prescricao_alternativa.series<1||dados.prescricao_alternativa.series>32767||!dados.prescricao_alternativa.frequency||!dados.prescricao_alternativa.instructions||(!dados.prescricao_alternativa.repetitions&&!dados.prescricao_alternativa.duration))){status.textContent='Confira o exercício alternativo e preencha a prescrição completa.';return;}const atual=editando;if(atual){delete dados.patient_id;const {data,error}=await db.from('personalized_rules').update({...dados,ativa:false}).eq('id',atual.id).eq('patient_id',paciente).eq('versao',atual.versao).select('id').single();if(error||!data)throw Error('Conflito de edição');limparEdicao();status.textContent='Regra editada e desativada. Revise antes de reativar.';}else{const {error}=await db.from('personalized_rules').insert(dados);if(error)throw error;limparEdicao();status.textContent='Regra criada.';}await carregar();}catch(err){status.textContent='Não foi possível salvar a regra. '+(err?.message||'Confira os dados e tente novamente.');}finally{salvar.disabled=false;}};
- container.append(nova,form,status,lista,historico);void carregar();
+ painelLista.append(nova,lista,historico);painelFormulario.append(tituloFormulario,form);container.append(painelLista,painelFormulario,status);void carregar();
 }
 export async function mostrarOrientacoes(db,paciente,container,registroId){
  const marker=document.createElement('span');container.replaceChildren(marker);container.hidden=true;
