@@ -96,6 +96,15 @@ window.cenarioProf = () => {
       await auditar('#page-sintomas');
       if (dominio==='misto') {
         await p.locator('#diarioProximo').click();
+        assert.equal(await p.locator('#diarioEtapa').innerText(),'Etapa 1 de 4');
+        assert.equal(await p.locator('#diarioErro').isVisible(),true);
+        for (const id of ['dorParadoComparacao','dorMovimentoComparacao']) {
+          const grupo=p.locator('#'+id);
+          assert.equal(await grupo.isVisible(),true);
+          await grupo.locator('button').first().click();
+        }
+        await p.locator('#diarioProximo').click();
+        assert.equal(await p.locator('#diarioEtapa').innerText(),'Etapa 2 de 4');
         for (const id of ['rigidezOptions','fadigaOptions','humorOptions','atividadeOptions']) await p.locator('#'+id+' button').first().click();
         await p.locator('#diarioProximo').click();
       }
