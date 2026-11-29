@@ -1,7 +1,7 @@
 name: AUD-01, AUD-02 e AUD-03 - Auditorias SQL
 on:
   push:
-    branches: [main, regras-treino-diario]
+    branches: [main, regras-treino-diario, correcoes-regressao]
   pull_request:
     branches: [main]
   workflow_dispatch:
