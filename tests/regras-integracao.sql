@@ -18,6 +18,7 @@ create publication supabase_realtime;
 \ir ../database/20261127015751_indicacao_ar_livre.sql
 \ir ../database/symptom_record_corrections.sql
 \ir ../database/2026-11-28_regras_personalizadas.sql
+\ir ../database/20261129185800_adaptacoes_treino_consolidadas.sql
 insert into auth.users select ('00000000-0000-0000-0000-00000000000'||i)::uuid from generate_series(1,4) i;
 insert into profiles(id,role,display_name) values ('00000000-0000-0000-0000-000000000001','fisioterapeuta','Pessoa fictícia'),('00000000-0000-0000-0000-000000000002','paciente','Pessoa fictícia'),('00000000-0000-0000-0000-000000000003','paciente','Pessoa fictícia'),('00000000-0000-0000-0000-000000000004','fisioterapeuta','Pessoa fictícia');
 insert into care_links values ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002');
