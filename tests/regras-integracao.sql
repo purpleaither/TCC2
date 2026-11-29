@@ -155,7 +155,7 @@ do $$begin if (select count(*) from adaptacoes_treino_vigentes where acao='subst
 update symptom_records set pain_rest=0 where pain_rest=9;
 do $$begin if exists(select 1 from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null) then raise exception 'Correção não invalidou substituição';end if;end$$;
 update symptom_records set pain_rest=9 where id=(select registro_id from personalized_rule_events where acao='substituir_exercicio' and condicao->>'observado'='9' limit 1);
-do $begin if (select count(*) from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null)<>1 then raise exception 'Correção não reativou substituição';end if;end$$;
+do $$begin if (select count(*) from personalized_rule_events where acao='substituir_exercicio' and invalidated_at is null)<>1 then raise exception 'Correção não reativou substituição';end if;end$$;
 update symptom_records set pain_rest=0 where pain_rest=9;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
 update personalized_rules set ativa=false where nome='Substituição SQL';
