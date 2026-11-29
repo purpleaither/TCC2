@@ -1,5 +1,7 @@
 const browserType = require('./navegador.cjs');
 const fs=require('node:fs');
+const {isolarDiarioMusculoesqueletico}=require('./planos-diario-ficticio.cjs');
+let dominios;
 (async()=>{const report=[],network=[];let browser,p;const simular=process.env.TCC_CLIMA_FALHA==='1';try{
 browser=await browserType.launch();p=await browser.newPage();
 let simulacoes=0;
@@ -16,8 +18,8 @@ await p.goto(process.env.TCC_BASE_URL || 'https://tcc2-lime.vercel.app/');
 await p.locator('#loginEmail').fill(process.env.TEST_PACIENTE_EMAIL);await p.locator('#loginSenha').fill(process.env.TEST_PACIENTE_PASSWORD);
 const base=process.env.TCC_BASE_URL || 'https://tcc2-lime.vercel.app/';
 const config=await (await p.request.get(new URL('api/database-config',base).href)).json();
+dominios=await isolarDiarioMusculoesqueletico(p);
 const tokenWait=p.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/auth/v1/token')&&r.ok());
-const initial=p.waitForResponse(r=>isSymptoms(r)&&r.request().method()==='GET'&&r.ok(),{timeout:30000});
 await p.locator('#loginSubmit').click();await p.locator('#page-inicio.active').waitFor({timeout:30000});
 const session=await (await tokenWait).json();
 const headers={apikey:config.publishableKey,Authorization:'Bearer '+session.access_token};
@@ -29,11 +31,10 @@ async function readRows(page,table,params,h=headers){
 }
 const snapshot=async()=>JSON.stringify((await readRows(p,'care_plans',{select:'*,plan_exercises(*)',patient_id:'eq.'+session.user.id,order:'id'})).map(plan=>({...plan,plan_exercises:[...(plan.plan_exercises||[])].sort((a,b)=>a.id.localeCompare(b.id))})));
 const prescriptionBefore=simular?null:await snapshot();
-const before=await (await initial).json();const ids=new Set(before.map(x=>x.id));
 await p.evaluate(()=>window.navegarPara('sintomas'));await p.locator('#page-sintomas.active').waitFor();
 if(await p.locator('#page-sintomas .selected').count() || await p.locator('#restPainValue,#movPainValue').count())
   throw Error('O formulário abriu com respostas preenchidas');
-if(await p.locator('#page-sintomas').getAttribute('data-dominio')!=='musculoesqueletico') throw Error('CI-05 requer o paciente fictício musculoesquelético');
+if(await p.locator('#page-sintomas').getAttribute('data-dominio')!=='musculoesqueletico') throw Error('CI-05 não abriu o diário musculoesquelético do cenário isolado');
 await p.locator('#diarioProximo').click();
 if(!(await p.locator('#diarioErro').isVisible())) throw Error('O diário avançou sem notas de dor');
 await p.locator('#dorParadoComparacao').getByRole('button',{name:'4',exact:true}).click();
@@ -58,10 +59,11 @@ await p.locator('#atipicoOptions').getByRole('button',{name:'Não',exact:true}).
 if(await p.locator('#diarioMunicipio,#diarioUF').count())throw Error('Localidade ainda solicitada ao paciente');
 const saved=p.waitForResponse(r=>isSymptoms(r)&&r.request().method()==='POST'&&r.ok(),{timeout:45000});
 const inicioRegistro=performance.now();
-await p.getByRole('button',{name:'Concluir registro de sintomas',exact:true}).click();await saved;const tempoRegistroMs=Math.round(performance.now()-inicioRegistro);await p.locator('#page-inicio.active').waitFor({timeout:30000});
+await p.getByRole('button',{name:'Concluir registro de sintomas',exact:true}).click();
+const {id:registroId}=await (await saved).json();const tempoRegistroMs=Math.round(performance.now()-inicioRegistro);await p.locator('#page-inicio.active').waitFor({timeout:30000});
 const aviso=simular&&await p.locator('#authFlash').textContent();
 const read=p.waitForResponse(r=>isSymptoms(r)&&r.request().method()==='GET'&&r.ok(),{timeout:30000});await p.reload();const rows=await (await read).json();
-const added=rows.filter(x=>!ids.has(x.id)&&Object.entries(expected).every(([k,v])=>x[k]===v));
+const added=rows.filter(x=>x.id===registroId&&Object.entries(expected).every(([k,v])=>x[k]===v));
 if(added.length!==1)throw Error('Novo registro não identificado univocamente após recarregar');
 await p.locator('#page-inicio.active').waitFor({timeout:30000});
 await p.evaluate(()=>window.navegarPara('historico'));
@@ -149,4 +151,4 @@ if(!simular){
   if(await snapshot()!==prescriptionBefore)throw Error('Prescrição alterada após registro ou conselho');
  });
 }
-}catch(e){report.push({id:'CI05',status:'failed',error:String(e.message),stack:String(e.stack||'')});if(p){fs.mkdirSync('test-results',{recursive:true});await p.screenshot({path:simular?'test-results/ci05-falha-clima.png':'test-results/ci05-falha.png',fullPage:true}).catch(()=>{});}}finally{if(browser)await browser.close();fs.mkdirSync('test-results',{recursive:true});const evidence={report,network,retention:'Registro fictício mantido por autorização'};fs.writeFileSync(simular?'test-results/clima-falha-interface.json':'test-results/ci05-sintomas-clima.json',JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence));if(report.length!==(simular?2:6)||report.some(x=>x.status!=='passed'))process.exitCode=1}})();
+}catch(e){report.push({id:'CI05',status:'failed',error:String(e.message),stack:String(e.stack||'')});if(p){fs.mkdirSync('test-results',{recursive:true});await p.screenshot({path:simular?'test-results/ci05-falha-clima.png':'test-results/ci05-falha.png',fullPage:true}).catch(()=>{});}}finally{if(browser)await browser.close();fs.mkdirSync('test-results',{recursive:true});const evidence={report,network,dominiosOriginaisDosPlanos:[...(dominios??[])],retention:'Registro fictício mantido por autorização'};fs.writeFileSync(simular?'test-results/clima-falha-interface.json':'test-results/ci05-sintomas-clima.json',JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence));if(report.length!==(simular?2:6)||report.some(x=>x.status!=='passed'))process.exitCode=1}})();

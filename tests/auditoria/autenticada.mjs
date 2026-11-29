@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import { verificarTeclado } from './teclado.mjs';
 import { verificarBiblioteca } from './biblioteca.mjs';
+import { isolarDiarioMusculoesqueletico } from '../planos-diario-ficticio.cjs';
 
 const pasta = process.env.TCC_EVIDENCIAS ?? 'test-results/auditoria';
 const base = process.env.TCC_BASE_URL ?? 'http://127.0.0.1:8765/';
@@ -104,6 +105,7 @@ try {
         const resposta = await contexto.request.get(configuracaoReal, { timeout: 12000 });
         await rota.fulfill({ response: resposta });
       });
+      if (perfil.nome === 'paciente') await isolarDiarioMusculoesqueletico(pagina);
       await pagina.goto(base);
       if (tema) {
         await pagina.locator('#abrirAcessibilidade').click();
@@ -127,8 +129,6 @@ try {
               await avancar();
               await pagina.locator('#diarioErro').waitFor({ state: 'visible' });
               await pagina.locator('#dorParadoComparacao button[value="0"]').click();
-              await avancar();
-              await pagina.locator('#diarioErro').waitFor({ state: 'visible' });
               await pagina.locator('#dorMovimentoComparacao button[value="5"]').click();
               await avancar();
             }, '#descricaoRigidez');

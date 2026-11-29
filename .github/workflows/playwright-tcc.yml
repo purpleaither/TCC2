@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: playwright-tcc-${{ github.ref }}
-  cancel-in-progress: false
+  group: tcc-contas-ficticias
+  queue: max
 jobs:
   playwright:
     name: Verificação automatizada - Playwright

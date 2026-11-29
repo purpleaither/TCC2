@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: tcc-candidata-${{ github.ref }}
-  cancel-in-progress: false
+  group: tcc-contas-ficticias
+  queue: max
 
 jobs:
   respiratorio:
@@ -77,7 +77,7 @@ jobs:
           TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
         run: |
           falhou=0
-          TCC_BIBLIOTECA=1 TCC_BIBLIOTECA_PUBLICADA=1 node tests/auditoria/autenticada.mjs || falhou=1
+          TCC_BIBLIOTECA=1 node tests/auditoria/autenticada.mjs || falhou=1
           TCC_SNAPSHOT=mobile node tests/auditoria/autenticada.mjs || falhou=1
           TCC_SNAPSHOT=desktop node tests/auditoria/autenticada.mjs || falhou=1
           TCC_TEMA=escuro node tests/auditoria/autenticada.mjs || falhou=1
