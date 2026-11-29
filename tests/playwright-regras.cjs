@@ -75,7 +75,7 @@ const server=http.createServer((req,res)=>{
  await field.selectOption('pain_rest');
  assert.equal(await choice.locator('option').count(),6);
  await choice.selectOption(action);
- await p.getByLabel('Conteúdo').fill('Teste '+action);
+ await p.getByLabel(action==='alerta'?'Texto do alerta para você':'Conteúdo',{exact:true}).fill('Teste '+action);
  const individual=['substituir_exercicio','suspender_exercicio'].includes(action);
  assert.equal(await p.getByLabel('Exercício original',{exact:true}).isVisible(),individual);
  if(individual){await p.getByLabel('Exercício original',{exact:true}).locator('option[value="a"]').waitFor({state:'attached'});await p.getByLabel('Exercício original',{exact:true}).selectOption('a');}
