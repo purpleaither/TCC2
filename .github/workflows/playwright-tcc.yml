@@ -2,7 +2,7 @@ name: Verificação Técnica e Funcional do MVP - CI
 run-name: Verificação Técnica e Funcional do MVP - ${{ github.run_number }}
 on:
   push:
-    branches: [main]
+    branches: [main, regras-treino-diario]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -18,7 +18,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.58.2-noble
     timeout-minutes: 20
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Obtenção do código-fonte
         uses: actions/checkout@v4
@@ -31,6 +31,7 @@ jobs:
       - name: Preparação do ambiente de testes
         run: npm install --no-save playwright@1.58.2
       - name: Aguardar a publicação da versão avaliada
+        if: github.ref != 'refs/heads/regras-treino-diario'
         id: publicacao
         run: |
           mkdir -p test-results
@@ -46,12 +47,28 @@ jobs:
           done
           echo 'A publicação não corresponde ao commit desta execução.' > test-results/commit-publicado.txt
           exit 1
+      - name: Preparar servidor candidato
+        if: github.ref == 'refs/heads/regras-treino-diario'
+        id: candidata
+        env:
+          EXERCISEBANK_API_KEY: ${{ secrets.EXERCISEBANK_API_KEY }}
+          EB_KEY: ${{ secrets.EB_KEY }}
+        run: |
+          mkdir -p test-results
+          npm ci --prefix tests/auditoria
+          node tests/auditoria/candidata.mjs > /tmp/tcc-candidata.log 2>&1 &
+          curl --retry 8 --retry-max-time 30 --retry-connrefused --fail --silent http://127.0.0.1:8766/ -o /tmp/tcc-index
+          cmp index.html /tmp/tcc-index
+          curl --fail --silent http://127.0.0.1:8766/acesso.js -o /tmp/tcc-acesso
+          cmp acesso.js /tmp/tcc-acesso
+          echo "TCC_BASE_URL=http://127.0.0.1:8766/" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > test-results/commit-candidato.txt
       - name: Instruções e encerramento da navegação a pé
         run: node --test tests/walking-navigation.test.cjs
-      - if: always() && !cancelled() && steps.publicacao.outcome == 'success'
+      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-01 - Disponibilidade e responsividade
         run: node tests/playwright-smoke.cjs
-      - if: always() && !cancelled() && steps.publicacao.outcome == 'success'
+      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-02 - Autenticação e controle de acesso na interface
         env:
           TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
@@ -59,7 +76,7 @@ jobs:
           TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
           TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/playwright-auth.cjs
-      - if: always() && !cancelled() && steps.publicacao.outcome == 'success'
+      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-03 e CI-04 - Planos, persistência, edição e biblioteca
         env:
           TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
@@ -67,7 +84,7 @@ jobs:
           TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
           TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/playwright-persistence.cjs
-      - if: always() && !cancelled() && steps.publicacao.outcome == 'success'
+      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-05 - Registro de sintomas e integração meteorológica
         env:
           TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
@@ -75,7 +92,7 @@ jobs:
           TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
           TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/playwright-sintomas-clima.cjs
-      - if: always() && !cancelled() && steps.publicacao.outcome == 'success'
+      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-06 - Conclusão e histórico de exercícios
         env:
           TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
@@ -83,7 +100,7 @@ jobs:
           TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
           TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
         run: node tests/playwright-treino-historico.cjs
-      - if: always() && !cancelled() && steps.publicacao.outcome == 'success'
+      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-06 - Firefox
         env:
           TCC_BROWSER: firefox
@@ -99,7 +116,7 @@ jobs:
           rm -rf "$firefox_home"
           mv test-results/ci06-treino-historico.json test-results/ci06-firefox.json
           exit "$resultado"
-      - if: always() && !cancelled() && steps.publicacao.outcome == 'success'
+      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-07 - Segurança e isolamento de dados
         env:
           TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
@@ -107,7 +124,7 @@ jobs:
           TEST_PACIENTEDOIS_EMAIL: ${{ secrets.TEST_PACIENTEDOIS_EMAIL }}
           TEST_PACIENTEDOIS_PASSWORD: ${{ secrets.TEST_PACIENTEDOIS_PASSWORD }}
         run: node tests/playwright-seguranca.cjs
-      - if: always() && !cancelled() && steps.publicacao.outcome == 'success'
+      - if: always() && !cancelled() && (steps.publicacao.outcome == 'success' || steps.candidata.outcome == 'success')
         name: CI-05 - Diário respiratório e misto
         env:
           TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
@@ -123,28 +140,3 @@ jobs:
           path: test-results/
           retention-days: 90
 
-      - name: Salvar resumo dos resultados no repositório
-        if: always() && !cancelled()
-        run: |
-          mkdir -p evidencias
-          node <<'NODE'
-          const fs = require('node:fs');
-          const dir = 'test-results';
-          const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(x => x.endsWith('.json')) : [];
-          const reports = files.map(file => {
-            const data = JSON.parse(fs.readFileSync(dir + '/' + file, 'utf8'));
-            const rows = Array.isArray(data) ? data : data.report || [];
-            return {arquivo: file, casos: rows.map(x => ({id:x.id,status:x.status})), cenarios: (data.scenarios || []).map(x => ({nome:x.name || x.role, aprovado: x.ok, verificacoes: (x.checks || []).map(c => ({aprovado:c.ok}))})), isolamento: (data.checks || []).map(x => ({tabela:x.table,direcao:x.direction,http:x.status,aprovado:x.passed}))};
-          });
-          fs.writeFileSync('evidencias/execucao-' + process.env.GITHUB_RUN_ID + '-' + process.env.GITHUB_RUN_ATTEMPT + '.json', JSON.stringify({execucao:process.env.GITHUB_RUN_ID,tentativa:process.env.GITHUB_RUN_ATTEMPT,commit:process.env.GITHUB_SHA,resultado:process.env.RESULTADO,relatorios:reports},null,2)+'\n');
-          NODE
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cd "$GITHUB_WORKSPACE"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add evidencias/
-          git commit -m "Salva resumo da verificação técnica"
-          git pull --rebase origin main
-          git push origin HEAD:main
-        env:
-          RESULTADO: ${{ job.status }}
