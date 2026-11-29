@@ -35,7 +35,7 @@ export function montarRegras(db, paciente, container) {
  const opts=(s,items)=>{s.replaceChildren(...items.map(([v,t])=>{const o=el('option',t);o.value=v;return o;}));};
  const rotular=(n,t)=>{n.className='form-input';n.setAttribute('aria-label',t);n.style.maxWidth='100%';n.style.minWidth='0';};
  for(const [n,t] of [[campo,'SE - variável'],[valor,'Valor'],[operador,'Condição'],[acao,'ENTÃO - ação'],[nome,'Nome'],[conteudo,'Conteúdo']])rotular(n,t);
- for(const n of [campo,valor,operador,acao]){n.style.width='auto';n.style.minHeight='44px';n.style.padding='.4rem .6rem';n.style.margin='0';} nome.maxLength=120;conteudo.required=true;conteudo.maxLength=2000;conteudo.rows=2;conteudo.style.minHeight='64px';
+ for(const [n,w] of [[campo,'12rem'],[operador,'9rem'],[valor,'7rem'],[acao,'12rem']]){n.style.width=w;n.style.maxWidth='100%';n.style.boxSizing='border-box';n.style.minHeight='36px';n.style.height='auto';n.style.padding='4px 6px';n.style.margin='0';n.style.flex='0 1 auto';} nome.maxLength=120;conteudo.required=true;conteudo.maxLength=2000;conteudo.rows=2;conteudo.style.minHeight='64px';
  opts(campo,Object.entries(campos).map(([k,v])=>[k,v[0]]));
  const acoesBasicas=[['mensagem','Mensagem'],['orientacao','Orientação'],['alerta','Alerta profissional']];
  const acoesTreino=[['substituir_exercicio','Substituir exercício'],['suspender_exercicio','Suspender exercício'],['suspender_treino','Suspender treino']];
@@ -46,7 +46,7 @@ export function montarRegras(db, paciente, container) {
  for(const n of [descanso,sustento]){n.type='number';n.min='0';n.max='2147483647';n.step='1';}
  function segundosOpcionais(n){if(n.value.trim()==='')return null;const v=Number(n.value);if(!Number.isSafeInteger(v)||v<0||v>2147483647)throw Error('Informe um tempo inteiro e não negativo.');return v;}
  series.type='number';series.min='1';series.max='32767';series.step='1';
- for(const [n,t] of [[alvo,'Exercício original'],[alternativa,'Exercício alternativo do plano'],[series,'Séries'],[repeticoes,'Repetições'],[duracao,'Duração'],[frequencia,'Frequência'],[instrucoes,'Instruções'],[descanso,'Descanso entre séries (segundos)'],[sustento,'Sustento inspiratório (segundos)']]){rotular(n,t);const g=el('label');g.className='form-group';g.append(el('span',t),n);adaptacao.append(g);}
+ for(const [n,t] of [[alvo,'Exercício original'],[alternativa,'Exercício alternativo do plano'],[series,'Séries'],[repeticoes,'Repetições'],[duracao,'Duração'],[frequencia,'Frequência'],[instrucoes,'Instruções'],[descanso,'Descanso entre séries (segundos)'],[sustento,'Sustento inspiratório (segundos)']]){rotular(n,t);if(n.tagName==='SELECT'){n.style.width='12rem';n.style.padding='4px 6px';n.style.minHeight='36px';}const g=el('label');g.className='form-group';g.append(el('span',t),n);adaptacao.append(g);}
  let exercicios=[];
  function preencherExercicios(){const a=alvo.value,b=alternativa.value;opts(alvo,[['','Selecione'],...exercicios.map(e=>[e.id,e.exercise_name])]);alvo.value=a;opts(alternativa,[['','Selecione'],...exercicios.filter(e=>e.id!==alvo.value).map(e=>[e.id,e.exercise_name])]);alternativa.value=b;}
  alvo.onchange=preencherExercicios;
