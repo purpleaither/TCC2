@@ -57,10 +57,13 @@ for (const dominio of ["musculoesqueletico", "respiratorio", "misto"]) {
       }},
       mostrarErroDiario: mensagem => { throw Error(mensagem); },
       result: reply => reply.data, mostrarOrientacoes: async (db,paciente,container,id) => {assert.equal(paciente,"paciente-ficticio");assert.equal(id,"registro-ficticio");passos.push("orientações");}, loadPatientData: async () => passos.push("recarregar"),
-      navigate: () => passos.push("início"), message: () => {}, alert: () => passos.push("alerta")
+      consultarAdaptacoes: async paciente => {assert.equal(paciente,"paciente-ficticio");passos.push("consultar adaptações");return [];},
+      patientExerciseAssignments: () => [], dataBrasilia: () => "2026-11-29",
+      mostrarAdaptacoesDiario: (container,eventos,exercicios,dia) => {assert.equal(eventos.length,0);assert.equal(exercicios.length,0);assert.equal(dia,"2026-11-29");passos.push("adaptações");},
+      navigate: () => passos.push("início"), message: (texto,erro) => {passos.push(erro?"erro":"mensagem");}, alert: () => passos.push("alerta")
     };
     await vm.runInNewContext(salvar + "\nsaveSymptoms()", contexto);
-    assert.deepEqual(passos, ["clima", "ar", "salvar", "recarregar", "início", "orientações", ...(respiratorio ? ["alerta"] : [])]);
+    assert.deepEqual(passos, ["clima", "ar", "salvar", "recarregar", "início", "orientações", "consultar adaptações", "adaptações", "mensagem", ...(respiratorio ? ["alerta"] : [])]);
     assert.equal(registro.pain_rest, muscular ? 4 : null);
     assert.equal(registro.pain_movement, muscular ? 6 : null);
     assert.equal(registro.stiffness, muscular ? "Leve" : null);

@@ -1,7 +1,7 @@
-name: Regras personalizadas
+name: AUD-01, AUD-02 e AUD-03 - Auditorias SQL
 on:
   push:
-    branches: [main]
+    branches: [main, regras-treino-diario]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -49,6 +49,10 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright@1.58.2
       - run: node tests/playwright-regras.cjs
+        env:
+          HOME: /root
+      - run: node tests/playwright-treino-adaptativo.cjs
+        if: always()
         env:
           HOME: /root
       - uses: actions/upload-artifact@v4

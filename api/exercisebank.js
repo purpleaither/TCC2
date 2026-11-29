@@ -9,11 +9,19 @@ function respond(res,status,data){
   return res.status(status).json(data);
 }
 async function request(url,headers,opts={}){
-  const response=await fetch(url,{
+  let response;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      response=await fetch(url,{
     ...opts,
     headers:{Accept:"application/json",...headers,...opts.headers},
     signal:AbortSignal.timeout(11000)
   });
+      if(opts.method==="POST"||![502,503,504].includes(response.status)||attempt===2)break;
+      await response.body?.cancel();
+    }catch(error){if(opts.method==="POST"||attempt===2)throw error;}
+    await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+  }
   const data=await response.json().catch(()=>null);
   return {ok:response.ok,status:response.status,data};
 }
