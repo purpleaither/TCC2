@@ -1175,6 +1175,41 @@ button.heatmap-cell:focus-visible{outline:3px solid var(--titulo, #003366);outli
 
 .accessibilidade summary:hover { background: var(--superficie-suave); }
 .accessibilidade summary svg { flex: 0 0 1em; width: 1em; height: 1em; }
+/* Controle compacto: o nome permanece na árvore de acessibilidade. */
+.accessibilidade:not([open]) summary {
+  box-sizing: border-box;
+  inline-size: max(48px, 2.75rem);
+  block-size: max(48px, 2.75rem);
+  min-inline-size: 48px;
+  padding: 0;
+  justify-content: center;
+  border: 2px solid currentColor;
+  position: relative;
+}
+.accessibilidade:not([open]) .accessibilidade-abrir {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.accessibilidade:not([open]) summary svg {
+  flex: 0 0 1.5rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+.accessibilidade summary:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.accessibilidade[open] summary:focus-visible { outline-offset: -3px; }
+@media (forced-colors: active) {
+  .accessibilidade summary { border-color: ButtonText; color: ButtonText; background: ButtonFace; }
+  .accessibilidade summary:focus-visible { outline-color: Highlight; }
+}
 .accessibilidade[open] {
   max-block-size: calc(100dvh - 24px - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
