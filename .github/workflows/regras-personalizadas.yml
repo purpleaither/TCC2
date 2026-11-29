@@ -1,7 +1,7 @@
 name: Regras personalizadas
 on:
   push:
-    branches: [main]
+    branches: [main, regras-treino-diario]
   pull_request:
     branches: [main]
   workflow_dispatch:
