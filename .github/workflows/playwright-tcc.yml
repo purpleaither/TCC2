@@ -3,9 +3,10 @@ run-name: Verificação Técnica e Funcional do MVP - ${{ github.run_number }}
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/playwright-tcc.yml', 'tests/*.cjs']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
-# Execucao conjunta dos testes na main
+
 concurrency:
   group: playwright-tcc-${{ github.ref }}
   cancel-in-progress: false
