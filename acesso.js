@@ -1,4 +1,4 @@
-import { dataBrasilia, aplicarSubstituicoes } from './services/substituicao-exercicio.mjs';
+import { dataBrasilia, aplicarSubstituicoes, registrarExercicioRealizado } from './services/substituicao-exercicio.mjs';
 import { aplicarSuspensoes } from './services/suspensao-exercicio.mjs';
 import { aplicarSuspensaoTreino } from './services/suspensao-treino.mjs';
 import { montarRegras, mostrarOrientacoes } from './services/regras-personalizadas.mjs';
@@ -614,7 +614,10 @@ async function completePatientWorkout(){
   if(button)button.disabled=true;
   try{
     const exercises=assigned.filter(x=>!x.exercise.suspenso).map(({plan,exercise})=>({
+      ...registrarExercicioRealizado(exercise),
       plan_id:plan.id,plan_title:plan.title,
+      exercicio_original_nome:exercise.exercicio_original_nome??null,
+      data_referencia:exercise.data_referencia??dataBrasilia(),
       exercise_name:exercise.exercise_name,exercise_source:exercise.exercise_source,
       external_id:exercise.external_id,series:exercise.series,repetitions:exercise.repetitions,
       duration:exercise.duration,frequency:exercise.frequency,position:exercise.position,
@@ -653,6 +656,10 @@ function renderWorkoutDay(year,month,day){
         ?translateExerciseName(item.exercise_name):item.exercise_name;
       row.append(el("strong",name||"Exercício","workout-history-name"));
       row.append(el("span",String(item.plan_title||"Plano"),"workout-history-plan"));
+      if(item.substituido){
+        row.append(el("p","Exercício alternativo definido pelo fisioterapeuta"+(item.exercicio_original_nome?" - substituiu "+item.exercicio_original_nome:""),"card-text-small"));
+        if(item.instructions)row.append(el("p",item.instructions,"card-text-small"));
+      }
       row.append(el("p",[
         ...(item.exercise_source===WALK_SOURCE?[]:["Séries: "+(item.series||"–"),(item.domain==="respiratorio"?"Ciclos respiratórios: ":"Repetições: ")+(item.repetitions||"–")]),
         "Duração: "+(item.duration||"–"),"Frequência: "+(item.frequency||"–"),
