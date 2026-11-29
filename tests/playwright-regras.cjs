@@ -75,6 +75,7 @@ const server=http.createServer((req,res)=>{
  await field.selectOption('pain_rest');
  assert.equal(await choice.locator('option').count(),6);
  await choice.selectOption(action);
+ if(action==='substituir_exercicio'){await p.getByText('Mais opções',{exact:true}).evaluate(n=>{n.parentElement.open=true;});await p.getByLabel('Nome',{exact:true}).fill('AUD-04J - Substituição fictícia');}
  await p.getByLabel(action==='alerta'?'Texto do alerta para você':'Conteúdo',{exact:true}).fill('Teste '+action);
  const individual=['substituir_exercicio','suspender_exercicio'].includes(action);
  assert.equal(await p.getByLabel('Exercício original',{exact:true}).isVisible(),individual);
@@ -104,7 +105,7 @@ const server=http.createServer((req,res)=>{
  assert.deepEqual(saved.prescricao_alternativa,{series:2,repetitions:'8',duration:'',frequency:'1 vez',instructions:'Prescrição fictícia',rest_seconds:null,inspiratory_hold_seconds:null});
  const linha=p.getByText(saved.nome+' - Desativada',{exact:true});
  await linha.waitFor();
- const editar=p.getByRole('button',{name:'Editar'}).nth(count);
+ const editar=p.locator('.card').filter({has:linha}).getByRole('button',{name:'Editar',exact:true});
  await editar.click();
  const descanso=p.getByLabel('Descanso entre séries (segundos)',{exact:true});
  const sustento=p.getByLabel('Sustento inspiratório (segundos)',{exact:true});
@@ -114,7 +115,7 @@ const server=http.createServer((req,res)=>{
  await page.waitForFunction(id=>fixture.rules.find(r=>r.id===id).prescricao_alternativa.rest_seconds===30,saved.id);
  await p.getByRole('button',{name:'Criar regra',exact:true}).waitFor({state:'hidden'});
  await editar.click();
- await page.waitForFunction(()=>document.querySelector('[aria-label="Descanso entre séries (segundos)"]')?.value==='30');
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll('label')).some(n=>n.textContent.includes('Descanso entre séries (segundos)')&&n.querySelector('input')?.value==='30'));
  assert.equal(await sustento.inputValue(),'4');
  await p.getByRole('button',{name:'Cancelar edição'}).click();
  console.log('AUD-04J: aprovado - '+name);
