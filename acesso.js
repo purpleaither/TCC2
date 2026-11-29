@@ -1448,7 +1448,12 @@ async function savePlan(event){
   if(clinical_domain!=="misto"&&items.some(item=>item.domain!==clinical_domain))
     return message("Use exercícios do perfil selecionado ou escolha o perfil Misto.",true);
   busy=true;
+  const botaoSalvar=$("salvarPlanoBtn");
+  const rotuloSalvar=botaoSalvar.textContent;
+  botaoSalvar.disabled=true;
+  botaoSalvar.textContent="Salvando...";
   let insertedId=null;
+  let persistido=false;
   try{
     const data={title,notes:$("orientacoesPlanoProf").value.trim(),patient_id:patientId,physiotherapist_id:user.id};
     const domainFields=respiratoryColumnsAvailable?{clinical_domain}:{};
@@ -1463,14 +1468,15 @@ async function savePlan(event){
       insertedId=plan.id;
       result(await supabase.from("plan_exercises").insert(exerciseRows.map(x=>({...x,plan_id:insertedId}))));
     }
-    clearPlanForm();
+    persistido=true;
     await loadPatientData();
     navigate("planos-prof");
+    clearPlanForm();
     message("Plano salvo para o paciente vinculado.");
   }catch(err){
-    if(insertedId)await supabase.from("care_plans").delete().eq("id",insertedId);
+    if(insertedId&&!persistido)await supabase.from("care_plans").delete().eq("id",insertedId);
     message("Não foi possível salvar o plano. Verifique os dados e tente novamente.",true);
-  }finally{busy=false;}
+  }finally{busy=false;botaoSalvar.disabled=false;botaoSalvar.textContent=rotuloSalvar;}
 }
 async function deletePlan(id,botao){
   if(!isProfessional()||busy||!confirm("Excluir este plano?"))return;
