@@ -576,6 +576,8 @@ async function atualizarAdaptacoesHoje(forcar=false){
   if(mudouDia){
     eventosTreino=null;currentPatientExercise=0;workoutCompletedInView=false;
     renderPatientPlans();
+    const painel=$("orientacoesPersonalizadas");
+    if(painel?.querySelector("[data-adaptacoes-diario]"))mostrarAdaptacoesDiario(painel,null,[],dia);
   }
   let atual=null;
   try{atual=await consultarAdaptacoes(paciente);}catch{}
@@ -1622,7 +1624,10 @@ async function apresentarResultadoDiario(paciente,registroId){
  const container=$("orientacoesPersonalizadas");
  try{await mostrarOrientacoes(supabase,paciente.id,container,registroId);}catch{}
  if(user!==paciente)return;
- mostrarAdaptacoesDiario(container,eventosTreino,patientExerciseAssignments().map(x=>x.exercise),dataBrasilia());
+ let atuais=null;
+ try{atuais=await consultarAdaptacoes(paciente.id);}catch{}
+ if(user!==paciente)return;
+ mostrarAdaptacoesDiario(container,atuais,patientExerciseAssignments().map(x=>x.exercise),dataBrasilia());
 }
 
 let sampleList=null,loadingSample=false;
