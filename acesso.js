@@ -918,12 +918,11 @@ function renderProfessionalMonitoring(windows, periodRecords){
   const sintomas = el("div");
   const dominio = dominioDoDiario(plans);
   const indicadores = [];
-  if(dominio!=="musculoesqueletico") sintomas.append(el("p","Tosse, catarro e ressecamento: os códigos de 0 a 3 são preservados no histórico. As perguntas e os significados das respostas mudaram; não compare diretamente registros de escalas diferentes.","card-text-small"));
   if(dominio!=="respiratorio")indicadores.push(
     ["stiffness", "Rigidez", levels], ["fatigue", "Cansaço", levels]);
   if(dominio!=="musculoesqueletico")
     for(const [campo, titulo, maximo] of medidasRespiratorias)
-      indicadores.push([campo, titulo, maximo===3?['0','1','2','3']:10]);
+      indicadores.push([campo, titulo, maximo===3?respostasRespiratorias[campo]:10]);
   indicadores.push(["activity_level", "Nível de atividade física", levels]);
 
   for (const [key, title, escala] of indicadores) {
@@ -967,7 +966,7 @@ function renderLongitudinal(recordsDoPeriodo, windows){
     ["Pressão (hPa)", "weather_pressure"], ["Índice UV", "weather_uv_index"],
     ["CO₂ (ppm)", "carbon_dioxide"], ["PM₂,₅ (µg/m³)", "pm2_5"],
     ["PM₁₀ (µg/m³)", "pm10"], ["Ozônio (µg/m³)", "ozone"],
-    ...medidasRespiratorias.map(([campo, rotulo, maximo])=>[rotulo+" (0–"+maximo+")",campo]),
+    ...medidasRespiratorias.map(([campo, rotulo, maximo])=>[maximo===3?rotulo:rotulo+" (0–"+maximo+")",campo]),
     ["Dor parado","pain_rest"], ["Dor ao se mexer","pain_movement"], ["Rigidez","stiffness"],
     ["Cansaço","fatigue"], ["Humor","mood"], ["Atividade física","activity_level"]
   ];
@@ -980,7 +979,7 @@ function renderLongitudinal(recordsDoPeriodo, windows){
         const comparacao=r[campo+"_comparison"];
         return r[campo]!=null||comparacao ? resumirDor(r[campo],comparacao) : null;
       }
-      return r[campo];
+      return respostasRespiratorias[campo] && r[campo]!=null ? respostasRespiratorias[campo][r[campo]] ?? r[campo] : r[campo];
     }), professionalWorkouts===null?"Indisponível":treinos.has(dataLocal)?"Sim":"Sem registro"];
   });
 

@@ -36,7 +36,7 @@ export function montarRegras(db, paciente, container) {
  function atualizar(){const c=campos[campo.value][1];opts(operador,[['eq','Igual'],['ne','Diferente'],...(!c?[['gt','Maior'],['gte','Maior ou igual'],['lt','Menor'],['lte','Menor ou igual']]:[])]);opts(valor,(c||Array.from({length:(campos[campo.value][2]??10)+1},(_,i)=>i)).map(v=>[v,campos[campo.value][2]===3?respostasRespiratorias[campo.value][v]:String(v)]));}
  const atualizarCampos=()=>{atualizar();simValor.replaceChildren(...Array.from(valor.options,o=>o.cloneNode(true)));};
  campo.onchange=atualizarCampos;atualizarCampos();
- const aviso=el('p','A condição utiliza o valor registrado no diário do dia. Estas regras não são protocolos validados. Revise as regras existentes de tosse, catarro e ressecamento: as escalas do diário mudaram.');aviso.className='card-text';form.append(aviso);
+ const aviso=el('p','A condição utiliza o valor registrado no diário do dia. Estas regras não são protocolos validados.');aviso.className='card-text';form.append(aviso);
  label('Nome',nome);label('SE - variável',campo);label('Condição',operador);label('Valor',valor);label('ENTÃO - ação',acao);label('Conteúdo',conteudo);
  const salvar=el('button','Criar regra desativada');salvar.type='submit';salvar.className='btn';form.append(salvar);
  let editando=null;

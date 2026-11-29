@@ -1,9 +1,9 @@
 export const medidasRespiratorias = [
   ['dyspnea_rest', 'Falta de ar em repouso', 10],
   ['dyspnea_exertion', 'Falta de ar ao se mexer', 10],
-  ['cough_level', 'Tosse', 3],
-  ['secretion_level', 'Secreção (catarro)', 3],
-  ['airway_dryness', 'Ressecamento ou irritação nas vias aéreas', 3]
+  ['cough_level', 'Frequência da tosse', 3],
+  ['secretion_level', 'Dificuldade para eliminar catarro', 3],
+  ['airway_dryness', 'Ressecamento no nariz, garganta ou boca', 3]
 ];
 
 export const respostasRespiratorias = {"cough_level":["Não tossi","Poucas vezes","Várias vezes","O tempo todo"],"secretion_level":["Não tive catarro","Fácil","Um pouco difícil","Muito difícil"],"airway_dryness":["Não senti","Senti um pouco","Senti bastante","Senti muito"]};
@@ -19,7 +19,7 @@ export function dominioDoDiario(planos) {
 export function resumoRespiratorio(registro) {
   return medidasRespiratorias.filter(([campo]) => Number.isInteger(registro[campo]))
     .map(([campo, rotulo, maximo]) => rotulo + ': ' +
-      (maximo === 10 ? registro[campo] + '/10' : String(registro[campo]) + '/3 (escala registrada)'))
+      (maximo === 10 ? registro[campo] + '/10' : respostasRespiratorias[campo][registro[campo]]))
     .join(' · ');
 }
 
