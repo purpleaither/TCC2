@@ -4,6 +4,9 @@ const fs=require('node:fs');
 const http=require('node:http');
 const report=[];
 const source=fs.readFileSync('services/regras-personalizadas.mjs','utf8');
+const acesso=fs.readFileSync('acesso.js','utf8');
+const fluxo=acesso.slice(acesso.indexOf('async function saveSymptoms(){'),acesso.indexOf('let sampleList=null'))+'\n'+acesso.slice(acesso.indexOf('function abrirCorrecaoRegistro(id){'),acesso.indexOf('window.AppAuth='));
+
 const server=http.createServer((req,res)=>{
  if(req.url==='/module.mjs'){res.setHeader('Content-Type','text/javascript');return res.end(source);}
  res.setHeader('Content-Type','text/html; charset=utf-8');
@@ -147,6 +150,39 @@ const server=http.createServer((req,res)=>{
  await page.evaluate(()=>adapt([]));
  assert.equal(await patient.locator('[data-adaptacoes-diario]').count(),0);
  console.log('AUD-07D: aprovado - '+name);
+ await page.evaluate(async fluxo=>{
+ const m=await import('/module.mjs');
+ const host=document.createElement('div');host.innerHTML='<section id="page-sintomas" data-dominio="musculoesqueletico"><div id="dorParadoComparacao"><button class="selected" value="4">4</button></div><div id="dorMovimentoComparacao"><button class="selected" value="6">6</button></div></section><section id="orientacoesPersonalizadas"></section><dialog id="corrigirRegistroDialog"><form id="corrigirRegistroForm"><div id="corrigirRegistroCampos"></div><p id="corrigirRegistroErro"></p><p id="corrigirRegistroData"></p><button id="corrigirRegistroSalvar">Salvar</button><button type="button" id="corrigirRegistroCancelar">Cancelar</button></form></dialog>';document.body.append(host);
+ const $=id=>document.getElementById(id);
+ let busy=false,user={id:'p1'},records=[],eventos=[],pagina='sintomas',mensagens=[];
+ const isAuthenticated=()=>true,isProfessional=()=>false,levels=['Nenhuma','Leve'],moods=['Bem'],rigidezAtual=0,fadigaAtual=0,humorAtual=0,atividadeAtual=0,atipico=0,weatherColumnsAvailable=false,environmentalColumnsAvailable=false,extrasAmbienteDisponiveis=false,camposQualidadeAr=[],medidasRespiratorias=[];
+ const dataBrasilia=()=> '2026-11-29',patientExerciseAssignments=()=>[{exercise:{id:'a',exercise_name:'Original'}}];
+ const avaliar=()=>{eventos=records[0].pain_rest>=4?[{acao:'suspender_exercicio',exercicio_alvo_id:'a',data_referencia:dataBrasilia(),conteudo:'Conduta fictícia'}]:[];};
+ const supabase={from(t){if(t==='personalized_rule_events'){const q={select:()=>q,eq:()=>q,in:()=>q,is:()=>q,order:()=>q,limit:async()=>({data:[],error:null})};return q;}if(t!=='symptom_records')throw Error(t);const q={insert(v){records=[{...v,id:'r1',recorded_at:'2026-11-29T12:00:00Z'}];avaliar();return q;},update(v){records[0]={...records[0],...v};avaliar();return q;},eq:()=>q,is:()=>q,select:()=>q,single:async()=>({data:{id:'r1'},error:null})};return q;}};
+ const result=r=>r.data,loadPatientData=async()=>{},navigate=p=>{pagina=p;},message=(t,e)=>mensagens.push({t,e}),mostrarErroDiario=t=>{throw Error(t);},fecharClimaSheet=()=>{},consultarAdaptacoes=async()=>eventos,mostrarOrientacoes=m.mostrarOrientacoes,mostrarAdaptacoesDiario=m.mostrarAdaptacoesDiario;
+ const executar=new Function('
+ }catch(e){report.push({browser:name,status:'failed',error:String(e)});process.exitCode=1;}finally{if(browser)await browser.close();}
+ }
+ }finally{server.close();fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/regras-playwright.json',JSON.stringify(report,null,2));console.log(report);}
+})().catch(e=>{console.error(e);process.exitCode=1});
+,'ctx','fluxo','return (async()=>{'+Object.keys({}).join('')+'})()');
+ // Execute the actual application handlers with a local, deterministic persistence fixture.
+ const handlers=eval('(function(){'+fluxo+';return {saveSymptoms,abrirCorrecaoRegistro};})()');
+ window.diarioFixture={handlers,get pagina(){return pagina;},mensagens};
+ await handlers.saveSymptoms();
+ },fluxo);
+ const painel=page.locator('#orientacoesPersonalizadas');
+ await painel.getByText('Original - Suspenso hoje',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>diarioFixture.pagina),'inicio');
+ assert.equal(await page.evaluate(()=>diarioFixture.mensagens.some(x=>x.e)),false);
+ await page.evaluate(()=>diarioFixture.handlers.abrirCorrecaoRegistro('r1'));
+ await page.locator('#corrigir-pain_rest').selectOption('3');
+ await page.locator('#corrigirRegistroSalvar').click();
+ await page.locator('#corrigirRegistroDialog').waitFor({state:'hidden'});
+ await page.waitForFunction(()=>diarioFixture.mensagens.some(x=>x.t.startsWith('Registro corrigido')));
+ assert.equal(await painel.locator('[data-adaptacoes-diario]').count(),0);
+ assert.equal(await page.evaluate(()=>diarioFixture.pagina),'inicio');
+ console.log('AUD-07E: envio e correção com handlers reais e persistência simulada - '+name);
  report.push({browser:name,status:'passed'});
  }catch(e){report.push({browser:name,status:'failed',error:String(e)});process.exitCode=1;}finally{if(browser)await browser.close();}
  }
