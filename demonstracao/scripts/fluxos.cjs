@@ -24,23 +24,27 @@ async function entrar(pagina, perfil) {
 }
 
 const botao = (pagina, nome) => pagina.getByRole('button', { name: nome, exact: true });
-async function clicar(alvo, intervalo = 850) {
+async function clicar(alvo, intervalo = 2000) {
+  await alvo.evaluate(el => el.scrollIntoView({behavior: 'smooth', block: 'center', inline: 'nearest'}));
+  await pausa(900);
   await alvo.scrollIntoViewIfNeeded();
   if (config.celular) {
     await alvo.tap();
   } else {
+    const caixa = await alvo.boundingBox();
+    if (caixa) await alvo.page().mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2, { steps: 35 });
     await alvo.hover();
-    await pausa(260);
+    await pausa(1000);
     await alvo.click();
   }
-  await pausa(intervalo);
+  await pausa(Math.max(intervalo, 2000));
 }
 
 async function digitar(campo, valor) {
   await clicar(campo, 180);
   await campo.fill('');
-  await campo.pressSequentially(valor, { delay: 28 });
-  await pausa(450);
+  await campo.pressSequentially(valor, { delay: 90 });
+  await pausa(1500);
 }
 
 async function menu(pagina, nome, id) {
