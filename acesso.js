@@ -2168,9 +2168,10 @@ async function init(){
     const response=await fetch("/api/database-config",{cache:"no-store"});
     const config=await response.json();
     if(!response.ok||!config.configured)throw Error("Conexão indisponível");
+    const storageKey="sb-"+new URL(config.url).hostname.split(".")[0]+"-auth-token";
     const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
     supabase=createClient(config.url,config.publishableKey,{
-      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
+      auth:{storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
     });
   }catch(err){
     text("loginStatus","Não foi possível conectar ao serviço. Tente novamente mais tarde.");

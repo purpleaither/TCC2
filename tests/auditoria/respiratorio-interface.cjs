@@ -277,13 +277,13 @@ window.cenarioProf = () => {
       contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:`
         export function createClient(){
           const usuario={id:"sessao-ficticia",display_name:"Perfil fictício",role:"fisioterapeuta"};
-          const sessao=()=>localStorage.getItem("sessao-ficticia")?{user:usuario}:null;
+          const sessao=()=>localStorage.getItem("sb-teste-auth-token")?{user:usuario}:null;
           return {
             auth:{
               getSession:async()=>({data:{session:sessao()}}),
               getUser:async()=>({data:{user:sessao()?.user}}),
-              signInWithPassword:async()=>{localStorage.setItem("sessao-ficticia","1");return {data:{session:sessao()}};},
-              signOut:async()=>{localStorage.removeItem("sessao-ficticia");return {error:null};},
+              signInWithPassword:async()=>{localStorage.setItem("sb-teste-auth-token","1");return {data:{session:sessao()}};},
+              signOut:async()=>{localStorage.removeItem("sb-teste-auth-token");return {error:null};},
               onAuthStateChange:()=>{}
             },
             from:tabela=>({select:()=>({eq:()=>tabela==="profiles"
