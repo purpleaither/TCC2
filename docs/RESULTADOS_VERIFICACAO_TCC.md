@@ -193,3 +193,8 @@ O commit dcbbff32057819040103a4dd8482e44b92551619 foi aprovado no workflow dedic
 ### Encerramento da homologação técnica automatizada
 
 Conferência posterior: a [regressão geral 46317993769](https://github.com/purpleaither/TCC2/actions/runs/46317993769) terminou com sucesso no commit dcbbff32057819040103a4dd8482e44b92551619. Todas as baterias CI-01 a CI-07, os testes dos três perfis clínicos e a consolidação das evidências foram aprovados. A espera pela publicação foi omitida intencionalmente por se tratar de servidor candidato. Em conjunto com os workflows de regras e acessibilidade acima, fica homologada a candidata no escopo automatizado executado. Permanecem as limitações AUD-08, validação clínica, certificação integral WCAG e cobertura de ponta a ponta das adaptações após correção do diário. Não constitui autorização de merge nem verificação da publicação em produção.
+
+
+## Regressão da branch de correções
+
+O [relatório da branch `correcoes-regressao`](PIPELINE_CORRECOES.md) registra as correções, os dados de teste, os resultados por SHA e os links para os artefatos. O CI geral e a suíte Firefox passaram juntos no commit `b13152e1b153089b5cc7f48241175e65b8752b7f`. O Lighthouse passou no commit `8549975896efc2b8c4f8229109a920c38041d83c`. O diagnóstico de CT46 confirmou HTTP 429 na liberação de mídia da ExerciseBank. A homologação integral permanece pendente.
