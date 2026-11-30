@@ -7,6 +7,12 @@ if (API_URL !== 'http://127.0.0.1:54321' || !ANON_KEY || !SERVICE_ROLE_KEY) {
   throw Error('Configuração do Supabase descartável indisponível');
 }
 const env = { TCC_SUPABASE_URL: API_URL, TCC_SUPABASE_PUBLIC_KEY: ANON_KEY };
+// Fixed test personas across disposable jobs; never used for hosted users.
+const ids = {
+  FISIO: 'e85a1ab0-5e1e-4c4d-9bf1-7b70b28266c1',
+  PACIENTE: 'e85a1ab0-5e1e-4c4d-9bf1-7b70b28266c2',
+  PACIENTEDOIS: 'e85a1ab0-5e1e-4c4d-9bf1-7b70b28266c3',
+};
 const contas = [
   ['FISIO', 'fisioterapeuta', 'Fisioterapeuta fictício'],
   ['PACIENTE', 'paciente', 'Paciente fictício A'],
@@ -23,11 +29,16 @@ for (const conta of contas) {
       apikey: SERVICE_ROLE_KEY, Authorization: 'Bearer ' + SERVICE_ROLE_KEY,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ email, password, email_confirm: true }),
+    body: JSON.stringify({ id: ids[prefixo], email, password, email_confirm: true }),
   });
   if (!resposta.ok) throw Error('Falha ao criar conta fictícia: HTTP ' + resposta.status);
   const { id } = await resposta.json();
-  if (!/^[a-f0-9-]{36}$/.test(id)) throw Error('Identificador inválido');
+  if (id !== ids[prefixo]) throw Error('Identificador fictício diferente do esperado: ' + prefixo);
+  const login = await fetch(API_URL + '/auth/v1/token?grant_type=password', {
+    method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!login.ok || (await login.json()).user?.id !== id) throw Error('Falha na validação da identidade fictícia: ' + prefixo);
   conta.push(id);
   env['TEST_' + prefixo + '_EMAIL'] = email;
   env['TEST_' + prefixo + '_PASSWORD'] = password;
