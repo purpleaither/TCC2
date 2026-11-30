@@ -1,0 +1,60 @@
+name: Gravação demonstrativa do TCC II
+on:
+  workflow_dispatch:
+    inputs:
+      cenas:
+        description: 'IDs separados por vírgula, ou todas'
+        type: string
+        default: todas
+      canva:
+        description: 'Enviar cada MP4 verificado ao Canva quando autorizado'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gravacao-demonstracao-publicada
+  cancel-in-progress: false
+
+jobs:
+  gravar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: demonstracao
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: demonstracao/package-lock.json
+      - name: Preparar Playwright e FFmpeg
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Gravar, verificar e enviar clipes autorizados
+        env:
+          DEMO_CENAS: ${{ inputs.cenas }}
+          DEMO_CANVA: ${{ inputs.canva }}
+          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
+          CANVA_ACCESS_TOKEN: ${{ secrets.CANVA_ACCESS_TOKEN }}
+        run: npm run gravar -- "$DEMO_CENAS"
+      - name: Disponibilizar clipes, manifesto e base editável
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demonstracao-tcc-${{ github.run_id }}-${{ github.run_attempt }}
+          path: demonstracao/saida/
+          if-no-files-found: error
+          retention-days: 14
