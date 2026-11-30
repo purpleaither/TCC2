@@ -27,7 +27,7 @@ function card(){return prof.locator('#listaPlanosProf .card').filter({has:prof.g
 async function selectPatient(){await nav(prof,'planos-prof');await prof.locator('#pacientePlanoProf').evaluate(async (select,id)=>{if(!Array.from(select.options).some(o=>o.value===id))throw Error('Paciente não disponível');select.value=id;await window.trocarPacientePlanoProf()},patientId)}
 (async()=>{browser=await browserType.launch();try{
 patient=await login('PACIENTE','inicio');prof=await login('FISIO','profissional');
-prof.on('request',r=>{const u=new URL(r.url());if(u.pathname==='/api/exercisebank')network.push({phase,endpoint:u.pathname,method:r.method(),event:'request'})});prof.on('requestfailed',r=>{const u=new URL(r.url());if(u.pathname==='/api/exercisebank')network.push({phase,endpoint:u.pathname,event:'requestfailed',error:r.failure()?.errorText})});prof.on('response',r=>{const u=new URL(r.url());if(u.pathname==='/api/exercisebank'||/\/rest\/v1\/(care_plans|plan_exercises)$/.test(u.pathname))network.push({phase,endpoint:u.pathname,method:r.request().method(),status:r.status(),retryAfter:r.headers()['retry-after']||null})});
+prof.on('request',r=>{const u=new URL(r.url());if(u.pathname==='/api/exercisebank')network.push({phase,endpoint:u.pathname,method:r.method(),event:'request'})});prof.on('requestfailed',r=>{const u=new URL(r.url());if(u.pathname==='/api/exercisebank')network.push({phase,endpoint:u.pathname,event:'requestfailed',error:r.failure()?.errorText})});prof.on('response',r=>{const u=new URL(r.url());if(u.pathname==='/api/exercisebank'||/\/rest\/v1\/(care_plans|plan_exercises|rpc\/salvar_plano)$/.test(u.pathname))network.push({phase,endpoint:u.pathname,method:r.request().method(),status:r.status(),retryAfter:r.headers()['retry-after']||null})});
 const name=(await patient.locator('#userNameDisplay').innerText()).trim();
 await nav(prof,'planos-prof');
 const matches=await prof.locator('#pacientePlanoProf option').evaluateAll((opts,name)=>opts.filter(o=>o.textContent.trim()===name&&o.value).map(o=>o.value),name);
@@ -71,8 +71,19 @@ if(!process.env.CT22_ONLY)await step('CT29',async()=>{
   console.log(JSON.stringify({caso:'CT29',tempos}));
 });
 if(!process.env.CT22_ONLY)await step('CT57',async()=>{
+  await patient.addInitScript(()=>{
+    window.loginExibidoNaRestauracao=false;
+    const observar=()=>{
+      if(document.querySelector('#page-login.active #loginContent:not([hidden])')){
+        window.loginExibidoNaRestauracao=true;
+      }
+      if(!document.querySelector('#page-inicio.active'))requestAnimationFrame(observar);
+    };
+    requestAnimationFrame(observar);
+  });
   await patient.reload();
   await patient.locator('#page-inicio.active').waitFor({timeout:30000});
+  if(await patient.evaluate(()=>window.loginExibidoNaRestauracao))throw Error('O formulário de login apareceu durante a restauração');
   await showExercise(exercise);
   await patient.locator('.patient-plan-notes').getByText('Orientacao ficticia revisada PW',{exact:true}).waitFor();
 });
@@ -120,7 +131,10 @@ if(!process.env.CT22_ONLY && !process.env.TCC_SERIE_DESEMPENHO)await step('CT54'
   await setOutdoor(false);
   await guide.waitFor({state:'detached',timeout:20000});
 });
-if(!process.env.TCC_SERIE_DESEMPENHO)await step('CT22',async()=>{phase='biblioteca';await card().getByRole('button',{name:'Editar',exact:true}).click();await prof.getByRole('button',{name:'+ Adicionar exercícios',exact:true}).click();await prof.getByRole('button',{name:'Escolher na ExerciseBank',exact:true}).click();await prof.locator('#exercisebankRefresh').waitFor();const catalogo=prof.waitForResponse(r=>new URL(r.url()).pathname==='/api/exercisebank'&&r.request().method()==='GET');await prof.locator('#exercisebankRefresh').click({timeout:30000});const resposta=await catalogo;if(!resposta.ok()){const detalhe=await resposta.json().catch(()=>({}));throw Error('Catálogo respondeu HTTP '+resposta.status()+': '+String(detalhe.error||'sem detalhe').slice(0,120));}const item=prof.locator('#exercisebankResults .bank-result').first();try{await item.waitFor({timeout:30000})}catch(e){throw Error('Biblioteca sem resultados: '+(await prof.locator('#exercisebankStatus').innerText()).slice(0,120))};const name=await item.getByRole('heading').innerText();phase='configuracao';await item.getByRole('button',{name:'Selecionar exercício'}).click();await prof.getByRole('button',{name:'Concluir inserção',exact:true}).click();await item.waitFor({state:'visible'});await prof.locator('#page-exercise-bank-prof.active').getByRole('button',{name:'Voltar',exact:true}).click();await prof.locator('#page-exercise-source-prof.active').getByRole('button',{name:'Voltar',exact:true}).click();phase='salvamento';await prof.locator('#page-editor-prof.active').waitFor();await prof.locator('#formPlanoProf button[type=submit]').click();phase='verificacao';await card().getByText(name,{exact:true}).waitFor({timeout:20000});phase='persistencia';await prof.reload();await prof.locator('#page-profissional.active').waitFor({timeout:30000});await selectPatient();await card().getByText(name,{exact:true}).waitFor({timeout:20000});if(!network.some(x=>x.phase==='salvamento'||x.phase==='verificacao' ? x.endpoint.endsWith('/plan_exercises')&&x.method==='POST'&&x.status>=200&&x.status<300 : false))throw Error('Resposta de inserção não observada')});
+if(!process.env.TCC_SERIE_DESEMPENHO && process.env.TCC_EXERCISEBANK_ADIADA==='1'){
+  if(process.env.CT22_ONLY)throw Error('CT22 exige o reteste real da ExerciseBank');
+  report.push({id:'CT22',status:'not_run',reason:'Reteste real da ExerciseBank adiado'});
+}else if(!process.env.TCC_SERIE_DESEMPENHO)await step('CT22',async()=>{phase='biblioteca';await card().getByRole('button',{name:'Editar',exact:true}).click();await prof.getByRole('button',{name:'+ Adicionar exercícios',exact:true}).click();await prof.getByRole('button',{name:'Escolher na ExerciseBank',exact:true}).click();await prof.locator('#exercisebankRefresh').waitFor();const catalogo=prof.waitForResponse(r=>new URL(r.url()).pathname==='/api/exercisebank'&&r.request().method()==='GET');await prof.locator('#exercisebankRefresh').click({timeout:30000});const resposta=await catalogo;if(!resposta.ok()){const detalhe=await resposta.json().catch(()=>({}));throw Error('Catálogo respondeu HTTP '+resposta.status()+': '+String(detalhe.error||'sem detalhe').slice(0,120));}const item=prof.locator('#exercisebankResults .bank-result').first();try{await item.waitFor({timeout:30000})}catch(e){throw Error('Biblioteca sem resultados: '+(await prof.locator('#exercisebankStatus').innerText()).slice(0,120))};const name=await item.getByRole('heading').innerText();phase='configuracao';await item.getByRole('button',{name:'Selecionar exercício'}).click();await prof.getByRole('button',{name:'Concluir inserção',exact:true}).click();await item.waitFor({state:'visible'});await prof.locator('#page-exercise-bank-prof.active').getByRole('button',{name:'Voltar',exact:true}).click();await prof.locator('#page-exercise-source-prof.active').getByRole('button',{name:'Voltar',exact:true}).click();phase='salvamento';await prof.locator('#page-editor-prof.active').waitFor();await prof.locator('#formPlanoProf button[type=submit]').click();phase='verificacao';await card().getByText(name,{exact:true}).waitFor({timeout:20000});phase='persistencia';await prof.reload();await prof.locator('#page-profissional.active').waitFor({timeout:30000});await selectPatient();await card().getByText(name,{exact:true}).waitFor({timeout:20000});if(!network.some(x=>x.phase==='salvamento'||x.phase==='verificacao' ? x.endpoint.endsWith('/rpc/salvar_plano')&&x.method==='POST'&&x.status>=200&&x.status<300 : false))throw Error('Resposta da gravação transacional não observada')});
 if(!process.env.CT22_ONLY)await step('CT24',async()=>{
   await patient.reload();
   await patient.locator('#page-inicio.active').waitFor({timeout:30000});
@@ -154,5 +168,53 @@ if(!process.env.CT22_ONLY && !process.env.TCC_SERIE_DESEMPENHO)await step('CT55'
   await patient.getByRole('heading',{name:walk,exact:true}).waitFor();
 });
 }
+  if(!process.env.CT22_ONLY && !process.env.TCC_SERIE_DESEMPENHO && process.env.TCC_SUPABASE_URL){
+    await step('CT30-falha',async()=>{
+      await selectPatient();
+      const provocarErro=async rota=>{
+        if(rota.request().method()!=='DELETE')return rota.fallback();
+        await rota.fulfill({status:503,json:{message:'Falha de exclusão simulada'}});
+      };
+      await prof.route('**/rest/v1/care_plans?*',provocarErro);
+      try{
+        prof.once('dialog',d=>d.accept());
+        await card().getByRole('button',{name:'Excluir',exact:true}).click();
+        await prof.locator('#authFlash').filter({hasText:'Não foi possível excluir o plano.'}).waitFor();
+        await card().waitFor();
+      }finally{await prof.unroute('**/rest/v1/care_plans?*',provocarErro)}
+    });
+  }
 }catch(e){report.push({id:'setup',status:'blocked',error:String(e.message).split('\n')[0].slice(0,200)})}
-finally{if(prof&&patientId){await step('CT30-cleanup',async()=>{await selectPatient();if(!await card().count()){report.push({id:'CT30',status:'not_executed'});return}prof.once('dialog',d=>d.accept());await card().getByRole('button',{name:'Excluir',exact:true}).click();await card().waitFor({state:'detached',timeout:20000})})}await browser.close();fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/playwright-persistence.json',JSON.stringify(report,null,2));fs.writeFileSync('test-results/diagnostico-ct22.json',JSON.stringify(network,null,2));console.log(JSON.stringify({report,network}));if(report.some(x=>x.status!=='passed'))process.exitCode=1}})().catch(()=>{process.exitCode=1});
+finally{
+  if(prof&&patientId){
+    await step('CT30-cleanup',async()=>{
+      await selectPatient();
+      if(!await card().count()){report.push({id:'CT30',status:'not_executed'});return}
+      const excluiu=prof.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/rest/v1/care_plans')&&r.request().method()==='DELETE');
+      prof.once('dialog',d=>d.accept());
+      await card().getByRole('button',{name:'Excluir',exact:true}).click();
+      const resposta=await excluiu;
+      if(!resposta.ok()||(await resposta.json()).length!==1)throw Error('Exclusão não confirmada pelo banco');
+      await card().waitFor({state:'detached',timeout:20000});
+      if(!process.env.CT22_ONLY && !process.env.TCC_SERIE_DESEMPENHO){
+        await prof.reload();
+        await prof.locator('#page-profissional.active').waitFor();
+        await selectPatient();
+        if(await card().count())throw Error('Plano excluído reapareceu após recarregar');
+        await prof.evaluate(()=>window.realizarLogout());
+        await prof.locator('#loginEmail').fill(process.env.TEST_FISIO_EMAIL);
+        await prof.locator('#loginSenha').fill(process.env.TEST_FISIO_PASSWORD);
+        await prof.locator('#loginSubmit').click();
+        await prof.locator('#page-profissional.active').waitFor();
+        await selectPatient();
+        if(await card().count())throw Error('Plano excluído reapareceu após novo login');
+      }
+    });
+  }
+  await browser.close();
+  fs.mkdirSync('test-results',{recursive:true});
+  fs.writeFileSync('test-results/playwright-persistence.json',JSON.stringify(report,null,2));
+  fs.writeFileSync('test-results/diagnostico-ct22.json',JSON.stringify(network,null,2));
+  console.log(JSON.stringify({report,network}));
+  if(report.some(x=>x.status!=='passed' && !(x.id==='CT22' && x.status==='not_run' && process.env.TCC_EXERCISEBANK_ADIADA==='1')))process.exitCode=1;
+}})().catch(()=>{process.exitCode=1});

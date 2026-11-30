@@ -1,6 +1,7 @@
 const browserType = require('./navegador.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const base = process.env.TCC_BASE_URL || 'https://tcc2-lime.vercel.app/';
 const out = path.join(process.cwd(), 'test-results');
 fs.mkdirSync(out, {recursive:true});
@@ -13,12 +14,16 @@ const roles = [
  const browser=await browserType.launch({headless:true});
  for(const role of roles){
   const entry={role:role.name,checks:[],errors:[]};
-  const context=await browser.newContext({viewport:{width:1280,height:800}});
-  const page=await context.newPage();
+  const reabrir=role.name==='paciente'&&Boolean(process.env.TCC_SUPABASE_URL);
+  const perfilPersistente=reabrir?fs.mkdtempSync(path.join(os.tmpdir(),'tcc-sessao-')):null;
+  const opcoes={viewport:{width:1280,height:800}};
+  const abrirContexto=()=>reabrir?browserType.launchPersistentContext(perfilPersistente,opcoes):browser.newContext(opcoes);
+  let context=await abrirContexto();
+  let page=await context.newPage();
   page.on('pageerror',err=>entry.errors.push(err.message));
   const check=(name,ok,detail='')=>entry.checks.push({name,ok:Boolean(ok),detail});
   try{
-   if(!role.email||!role.password){check('Credentials supplied via secrets',false,'Missing expected GitHub Actions Secrets'); report.scenarios.push(entry);await context.close();continue;}
+   if(!role.email||!role.password){check('Credentials supplied via secrets',false,'Missing expected GitHub Actions Secrets'); report.scenarios.push(entry);await context.close();if(perfilPersistente)fs.rmSync(perfilPersistente,{recursive:true,force:true});continue;}
    await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
    await page.locator('#loginSubmit').waitFor({state:'visible',timeout:15000});
    await page.waitForFunction(()=>!document.querySelector('#loginSubmit').disabled,{timeout:25000});
@@ -57,6 +62,14 @@ const roles = [
      check('Exercises screen accessible',await page.locator('#page-exercicios.active').count()===1);
    }
    check('No uncaught page errors',entry.errors.length===0,entry.errors.join(' | ').slice(0,500));
+   if(reabrir){
+    await context.close();
+    context=await abrirContexto();
+    page=await context.newPage();
+    await page.goto(base);
+    await page.locator('#page-inicio.active').waitFor({timeout:30000});
+    check('Sessão válida após fechar e reabrir o navegador',true);
+   }
    const painel=page.locator('#abrirAcessibilidade');
    const testarPreferencias=Boolean(process.env.TCC_BASE_URL && await painel.count());
    if(testarPreferencias){
@@ -84,6 +97,7 @@ const roles = [
   }
   report.scenarios.push(entry);
   await context.close();
+  if(perfilPersistente)fs.rmSync(perfilPersistente,{recursive:true,force:true});
  }
  await browser.close();
  fs.writeFileSync(path.join(out,'playwright-auth-report.json'),JSON.stringify(report,null,2));

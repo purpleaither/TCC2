@@ -17,7 +17,7 @@ O primeiro recorte local audita a tela de login servida a partir do checkout, co
 
 ## Regressão da candidata
 
-O workflow da candidata fixa o SHA do PR e verifica por comparação de bytes o HTML, CSS e JavaScript servidos em loopback. Executa os handlers do mesmo checkout. A configuração pública do Supabase vem da Vercel e as contas fictícias são fornecidas pelos secrets existentes. Bloqueios de dependências são registrados por cenário. Quando necessário, a verificação auxiliar do frontend com a rota publicada do catálogo é identificada à parte e não substitui o CT22 da regressão da candidata.
+O workflow da candidata fixa o SHA do PR e verifica por comparação de bytes o HTML, CSS e JavaScript servidos em loopback. Executa os handlers do mesmo checkout. Na branch de homologação, o Supabase e as contas fictícias são descartáveis por job. As execuções hospedadas obtêm a configuração pública da Vercel e usam as contas fictícias dos secrets existentes. Bloqueios de dependências são registrados por cenário. Quando necessário, a verificação auxiliar do frontend com a rota publicada do catálogo é identificada à parte e não substitui o CT22 da regressão da candidata.
 
 ## Inspeção manual
 
@@ -69,3 +69,11 @@ A auditoria textual examinou as páginas ativas do login, do paciente e do profi
 ## Complemento - regras personalizadas (29/11/2026)
 
 Executar o workflow regras-personalizadas.yml na candidata: unitários do avaliador e ações, integração SQL em PostgreSQL temporário e Playwright em Chromium e Firefox. Verificar seis ações, restrições de variáveis, edição/versionamento, isolamento, conflitos, prescrição alternativa, conclusão, deduplicação, histórico de transições e expiração diária. AUD-07A-D verificam apresentação isolada; AUD-07E verifica handlers de envio e correção com persistência simulada, sem substituir integração com banco real. Aceitação: todas as asserções aplicáveis passam, sem reduzir critérios; registrar SHA e resultados. Repetir CI-01 a CI-07 na candidata antes de integrar e na publicação após integração. IM01-IM06 estão fora do escopo por decisão posterior; não declarar inspeção humana executada. Ver [auditoria](auditoria-regressao.md).
+
+## Fechamento da candidata `correcoes-regressao`
+
+- ID-FIC-01 executa a criação das três contas em dois projetos Supabase locais com volumes independentes. Verifica UUIDs e cabeçalhos de identidade estáveis por conta, senhas diferentes, autenticação, perfis, vínculos, RLS e autorização de mídia com o provedor simulado.
+- A integração de planos verifica transação, reversão de criação e edição, identificadores, regras que referenciam exercícios, permissões de `salvar_plano` e disputa entre duas gravações com a mesma versão. O SQL roda em banco temporário. A corrida passa por Auth e PostgREST no workflow ID-FIC-01.
+- Executar as regressões e auditorias no mesmo SHA. Preservar CT26 com clima real e CT44 com falha simulada e confirmação da persistência. A série operacional exige três rodadas válidas nos limites originais. As evidências por rodada registram respostas do clima e da qualidade do ar.
+- Durante o adiamento, CT22 e os casos reais de CT46 ficam **não executados**. CT39, CT45, acessibilidade, planos manuais e demais casos continuam. Como última verificação técnica antes da publicação, após a renovação confirmada, executar a candidata com `exercisebank_real=true` para verificar catálogo, seleção, persistência, pesquisa, filtros, autorização e avanço do vídeo. Registrar os resultados por SHA, caso e ambiente.
+- IM permanece **ignorado** por escopo. Registrar qualquer **reprovação** de uma asserção e qualquer **bloqueio** por pré-requisito indisponível, inclusive quando o job inteiro terminar com falha.

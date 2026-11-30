@@ -6,22 +6,35 @@ import banco from '../../api/database-config.js';
 import clima from '../../api/weather.js';
 import qualidadeAr from '../../api/air-quality.js';
 import wger from '../../api/wger.js';
-import biblioteca from '../../api/exercisebank.js';
+import biblioteca, { exercisebankComBanco } from '../../api/exercisebank.js';
 
-const origem = 'https://tcc2-lime.vercel.app/api/database-config';
-const resposta = await fetch(origem, { signal: AbortSignal.timeout(12000) });
-if (!resposta.ok) throw Error('Configuração pública indisponível');
-const config = await resposta.json();
-if (!config.configured || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url) ||
-    !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey)) {
-  throw Error('Configuração pública inesperada');
+const local = process.env.TCC_SUPABASE_URL;
+let configLocal;
+if (local) {
+  const publishableKey = process.env.TCC_SUPABASE_PUBLIC_KEY;
+  if (local !== 'http://127.0.0.1:54321' || !publishableKey) throw Error('Supabase de teste inválido');
+  configLocal = { configured: true, url: local, publishableKey };
+} else {
+  const origem = 'https://tcc2-lime.vercel.app/api/database-config';
+  const resposta = await fetch(origem, { signal: AbortSignal.timeout(12000) });
+  if (!resposta.ok) throw Error('Configuração pública indisponível');
+  const config = await resposta.json();
+  if (!config.configured || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url) ||
+      !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey)) {
+    throw Error('Configuração pública inesperada');
+  }
+  process.env.SUPABASE_URL = config.url;
+  process.env.SUPABASE_PUBLISHABLE_KEY = config.publishableKey;
 }
-process.env.SUPABASE_URL = config.url;
-process.env.SUPABASE_PUBLISHABLE_KEY = config.publishableKey;
 
 const { headers: [{ headers }] } = JSON.parse(await readFile(new URL('../../vercel.json', import.meta.url), 'utf8'));
+const bancoCandidato = (req, res) => {
+  if (!configLocal || req.method !== 'GET') return banco(req, res);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json(configLocal);
+};
 const rotas = new Map([
-  ['/api/database-config', banco], ['/api/weather', clima], ['/api/air-quality', qualidadeAr], ['/api/exercisebank', biblioteca], ['/api/wger', wger],
+  ['/api/database-config', bancoCandidato], ['/api/weather', clima], ['/api/air-quality', qualidadeAr], ['/api/exercisebank', configLocal ? exercisebankComBanco(configLocal) : biblioteca], ['/api/wger', wger],
 ]);
 const tipos = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',

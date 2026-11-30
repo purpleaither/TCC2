@@ -1,0 +1,39 @@
+name: Identidades fictícias em bancos descartáveis
+on:
+  push:
+    branches: [correcoes-regressao]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  identidades:
+    if: github.ref == 'refs/heads/correcoes-regressao'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Inicializar ambiente independente A
+        uses: ./.github/actions/banco-ficticio
+        env:
+          TCC_PROJETO_LOCAL: tcc-identidades-a
+      - name: Validar e capturar identidades do ambiente A
+        run: node tests/banco-identidades.mjs "$RUNNER_TEMP/tcc-identidades.json" primeiro
+      - name: Descartar ambiente A
+        if: always()
+        run: supabase stop --project-id tcc-identidades-a --no-backup
+      - name: Inicializar ambiente independente B
+        uses: ./.github/actions/banco-ficticio
+        env:
+          TCC_PROJETO_LOCAL: tcc-identidades-b
+      - name: Validar e comparar as identidades do ambiente B
+        run: node tests/banco-identidades.mjs "$RUNNER_TEMP/tcc-identidades.json" segundo
+      - name: Descartar ambiente B e a comparação temporária
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/tcc-identidades.json"
+          supabase stop --project-id tcc-identidades-b --no-backup

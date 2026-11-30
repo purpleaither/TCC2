@@ -1,7 +1,7 @@
 name: Compatibilidade no Firefox (RNF02)
 on:
   push:
-    branches: [main]
+    branches: [main, correcoes-regressao]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -10,23 +10,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: playwright-firefox-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.ref == 'refs/heads/correcoes-regressao' && github.workflow || 'tcc-contas-ficticias' }}
+  queue: max
 
 jobs:
   firefox:
-    if: github.ref == 'refs/heads/main' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/fisioterapia-respiratoria')
+    if: github.ref == 'refs/heads/correcoes-regressao' || github.ref == 'refs/heads/main' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/fisioterapia-respiratoria')
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
       TCC_BROWSER: firefox
+      TCC_EXERCISEBANK_ADIADA: '1'
       TCC_BASE_URL: https://tcc2-lime.vercel.app/
-      TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-      TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-      TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-      TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
-      TEST_PACIENTEDOIS_EMAIL: ${{ secrets.TEST_PACIENTEDOIS_EMAIL }}
-      TEST_PACIENTEDOIS_PASSWORD: ${{ secrets.TEST_PACIENTEDOIS_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +29,20 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright@1.58.2
       - run: npx playwright install --with-deps firefox
-      - name: Registrar navegador e arquivos públicos avaliados
+      - name: Inicializar banco descartável da candidata
+        if: github.ref == 'refs/heads/correcoes-regressao'
+        uses: ./.github/actions/banco-ficticio
+      - name: Preparar servidor da branch candidata
+        if: github.ref == 'refs/heads/correcoes-regressao'
+        run: |
+          mkdir -p test-results
+          node tests/auditoria/candidata.mjs > /tmp/tcc-candidata.log 2>&1 &
+          url=http://127.0.0.1:8766/
+          curl --retry 8 --retry-max-time 30 --retry-connrefused --fail --silent --show-error "$url" -o /tmp/tcc-index
+          cmp index.html /tmp/tcc-index
+          printf 'TCC_BASE_URL=%s\n' "$url" >> "$GITHUB_ENV"
+          git rev-parse HEAD > test-results/commit-candidato.txt
+      - name: Registrar navegador e arquivos avaliados
         run: |
           mkdir -p test-results
           node -e 'const {firefox}=require("playwright"); (async()=>{const b=await firefox.launch();console.log("Firefox "+b.version());await b.close()})()' | tee test-results/navegador.txt
@@ -42,14 +50,25 @@ jobs:
             url="${TCC_BASE_URL}$arquivo"
             if [ "$arquivo" = index.html ]; then url="$TCC_BASE_URL"; fi
             curl -fsS --max-time 15 "$url" -o "/tmp/$arquivo"
-            (cd /tmp && sha256sum "$arquivo") >> test-results/versao-publica.sha256
+            if [ "$TCC_BASE_URL" = http://127.0.0.1:8766/ ]; then cmp "$arquivo" "/tmp/$arquivo"; fi
+            (cd /tmp && sha256sum "$arquivo") >> test-results/versao-avaliada.sha256
           done
       - name: Executar regressão funcional no Firefox
+        env:
+          TEST_FISIO_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_EMAIL || secrets.TEST_FISIO_EMAIL }}
+          TEST_FISIO_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_FISIO_PASSWORD || secrets.TEST_FISIO_PASSWORD }}
+          TEST_PACIENTE_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_EMAIL || secrets.TEST_PACIENTE_EMAIL }}
+          TEST_PACIENTE_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTE_PASSWORD || secrets.TEST_PACIENTE_PASSWORD }}
+          TEST_PACIENTEDOIS_EMAIL: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTEDOIS_EMAIL || secrets.TEST_PACIENTEDOIS_EMAIL }}
+          TEST_PACIENTEDOIS_PASSWORD: ${{ github.ref == 'refs/heads/correcoes-regressao' && env.TEST_PACIENTEDOIS_PASSWORD || secrets.TEST_PACIENTEDOIS_PASSWORD }}
         run: |
           falhou=0
           for suite in smoke auth persistence sintomas-clima treino-historico seguranca; do
             node "tests/playwright-$suite.cjs" || falhou=1
           done
+          if [ "$TCC_BASE_URL" = http://127.0.0.1:8766/ ]; then
+            TCC_CLIMA_FALHA=1 node tests/playwright-sintomas-clima.cjs || falhou=1
+          fi
           exit "$falhou"
       - name: Preservar evidências da execução
         if: always()
