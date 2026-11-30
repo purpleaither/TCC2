@@ -42,7 +42,7 @@ jobs:
     env:
       TCC_BASE_URL: http://127.0.0.1:8766/
       TCC_EVIDENCIAS: test-results/candidata
-      TCC_EXERCISEBANK_ADIADA: ${{ github.ref == 'refs/heads/correcoes-regressao' && !inputs.exercisebank_real && '1' || '0' }}
+      TCC_EXERCISEBANK_ADIADA: ${{ github.ref == 'refs/heads/correcoes-regressao' && inputs.exercisebank_real && '0' || '1' }}
       CHROME_PATH: /usr/bin/google-chrome
       NODE_PATH: ${{ github.workspace }}/tests/auditoria/node_modules
     steps:
@@ -58,8 +58,8 @@ jobs:
       - name: Preparar checkout e servidor candidato
         id: preparar
         env:
-          EXERCISEBANK_API_KEY: ${{ (github.ref != 'refs/heads/correcoes-regressao' || inputs.exercisebank_real) && secrets.EXERCISEBANK_API_KEY || '' }}
-          EB_KEY: ${{ (github.ref != 'refs/heads/correcoes-regressao' || inputs.exercisebank_real) && secrets.EB_KEY || '' }}
+          EXERCISEBANK_API_KEY: ${{ (github.ref == 'refs/heads/correcoes-regressao' && inputs.exercisebank_real) && secrets.EXERCISEBANK_API_KEY || '' }}
+          EB_KEY: ${{ (github.ref == 'refs/heads/correcoes-regressao' && inputs.exercisebank_real) && secrets.EB_KEY || '' }}
         run: |
           mkdir -p "$TCC_EVIDENCIAS"
           git rev-parse HEAD > "$TCC_EVIDENCIAS/commit.txt"
@@ -78,7 +78,7 @@ jobs:
             echo 'ExerciseBank configurada' > "$TCC_EVIDENCIAS/dependencias.txt"
           else
             echo 'ExerciseBank sem chave no runner' > "$TCC_EVIDENCIAS/dependencias.txt"
-            if [ "${{ inputs.exercisebank_real }}" = true ]; then exit 1; fi
+            exit 1
           fi
       - name: Reteste axe-core autenticado e Lighthouse por estado
         if: steps.preparar.outcome == 'success'

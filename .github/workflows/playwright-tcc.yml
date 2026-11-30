@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      TCC_EXERCISEBANK_ADIADA: ${{ github.ref == 'refs/heads/correcoes-regressao' && '1' || '0' }}
+      TCC_EXERCISEBANK_ADIADA: '1'
     permissions:
       contents: read
     steps:
@@ -55,9 +55,6 @@ jobs:
       - name: Preparar servidor candidato
         if: github.ref == 'refs/heads/regras-treino-diario' || github.ref == 'refs/heads/correcoes-regressao'
         id: candidata
-        env:
-          EXERCISEBANK_API_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EXERCISEBANK_API_KEY || '' }}
-          EB_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EB_KEY || '' }}
         run: |
           mkdir -p test-results
           node tests/auditoria/candidata.mjs > /tmp/tcc-candidata.log 2>&1 &

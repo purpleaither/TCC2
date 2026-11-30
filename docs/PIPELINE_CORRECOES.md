@@ -105,3 +105,7 @@ A homologação integral aguarda a aprovação da série com clima na auditoria 
 Em 30/11/2026, o Supabase de produção aplicou o SQL de `database/20261129235000_salvamento_atomico_planos.sql` e registrou `salvamento_atomico_planos` com a versão `20261130013942`. O catálogo confirmou `SECURITY INVOKER`, `search_path` vazio e execução concedida a `authenticated`, sem concessão a `anon` ou `PUBLIC`. Em uma transação somente leitura, `authenticated` chegou à validação dos argumentos e `anon` recebeu erro de permissão. As tabelas `care_plans` e `plan_exercises` continuam com RLS e quatro políticas cada. A verificação dispensou acesso a registros de pacientes.
 
 A incorporação simulada preservou os arquivos de gravação da `main`. A integração e a publicação aguardam as pendências da homologação. Os workflows de `main` podem consultar a ExerciseBank real, cujo reteste foi adiado.
+
+### Preparação da incorporação autorizada
+
+No SHA `dd0b0c2`, a candidata, a auditoria complementar, a acessibilidade, as regras, as identidades fictícias e o Firefox passaram. O MVP reprovou em CI-05A, na etapa de integração meteorológica. A autorização de incorporação foi registrada com a homologação parcial. O reteste real da ExerciseBank continua no workflow manual da candidata. As regressões automáticas da `main` registram os casos reais como não executados. [Candidata](https://github.com/purpleaither/TCC2/actions/runs/46336419814) · [Auditoria](https://github.com/purpleaither/TCC2/actions/runs/46336419804) · [MVP](https://github.com/purpleaither/TCC2/actions/runs/46336419781)

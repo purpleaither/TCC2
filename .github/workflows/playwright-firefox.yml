@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 18
     env:
       TCC_BROWSER: firefox
-      TCC_EXERCISEBANK_ADIADA: ${{ github.ref == 'refs/heads/correcoes-regressao' && '1' || '0' }}
+      TCC_EXERCISEBANK_ADIADA: '1'
       TCC_BASE_URL: https://tcc2-lime.vercel.app/
     steps:
       - uses: actions/checkout@v4
@@ -34,9 +34,6 @@ jobs:
         uses: ./.github/actions/banco-ficticio
       - name: Preparar servidor da branch candidata
         if: github.ref == 'refs/heads/correcoes-regressao'
-        env:
-          EXERCISEBANK_API_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EXERCISEBANK_API_KEY || '' }}
-          EB_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EB_KEY || '' }}
         run: |
           mkdir -p test-results
           node tests/auditoria/candidata.mjs > /tmp/tcc-candidata.log 2>&1 &

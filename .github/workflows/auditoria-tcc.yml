@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 60
     env:
       TCC_EVIDENCIAS: test-results/auditoria
+      TCC_EXERCISEBANK_ADIADA: '1'
       CHROME_PATH: /usr/bin/google-chrome
       NODE_PATH: ${{ github.workspace }}/tests/auditoria/node_modules
     steps:
@@ -40,9 +41,6 @@ jobs:
         uses: ./.github/actions/banco-ficticio
       - name: Preparar rotas e aplicação da branch candidata
         if: github.ref == 'refs/heads/correcoes-regressao'
-        env:
-          EXERCISEBANK_API_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EXERCISEBANK_API_KEY || '' }}
-          EB_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EB_KEY || '' }}
         run: |
           node tests/auditoria/candidata.mjs > /tmp/tcc-auditoria-candidata.log 2>&1 &
           url=http://127.0.0.1:8766/
