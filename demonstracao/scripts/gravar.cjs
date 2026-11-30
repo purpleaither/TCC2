@@ -53,17 +53,17 @@ async function preparar(browser, cena) {
   try {
     const principal = await conta(cena.perfil);
     const precisaVinculo = ['profissional', 'plano', 'manual', 'biblioteca', 'treino',
-      'historico', 'acompanhamento'].includes(cena.id);
+      'historico', 'acompanhamento', 'mapa'].includes(cena.id);
     const paciente = cena.perfil === 'PACIENTE' ? principal : precisaVinculo ? await conta('PACIENTE') : null;
     if (paciente) {
       estado.nome = (await paciente.pagina.locator('#userNameDisplay').innerText()).trim();
       if (!estado.nome) throw Error('A conta fictícia do paciente está sem nome.');
     }
-    if (['treino', 'historico'].includes(cena.id)) {
+    if (['treino', 'historico', 'mapa'].includes(cena.id)) {
       const prof = await conta('FISIO');
       estado.titulo = 'Mobilidade domiciliar · Demonstração ' + Date.now().toString(36);
       await f.editor(prof.pagina, estado.nome, estado.titulo, false);
-      await f.manual(prof.pagina, false);
+      await f.manual(prof.pagina, false, cena.id === 'mapa');
       estado.limpar = () => f.excluirPlano(prof.pagina, estado.titulo, estado.nome);
       await f.salvarPlano(prof.pagina, estado.titulo);
       await paciente.pagina.reload();
@@ -131,7 +131,7 @@ async function demonstrar(p, cena, estado) {
         await f.biblioteca(p);
         break;
       }
-      await f.manual(p, cena.id === 'manual');
+      await f.manual(p, cena.id === 'manual', cena.id === 'plano');
       if (cena.id === 'plano') {
         estado.limpar = () => estado.limparPlano(titulo);
         await f.salvarPlano(p, titulo);
@@ -145,6 +145,30 @@ async function demonstrar(p, cena, estado) {
       await clicar(p.locator('#abrirAcessibilidade'));
       await pausa(2600);
       break;
+    case 'mapa': {
+      await clicar(p.locator('#homeBtnExercicios'));
+      const parques = p.locator('#verParquesProximos');
+      const proximo = botao(p.locator('#page-exercicios.active'), 'Próximo');
+      for (let i = 0; i < 30 && !(await parques.isVisible()) && (await proximo.isEnabled()); i++) {
+        await proximo.click();
+      }
+      await clicar(parques, 1500);
+      const regiao = p.locator('#regiaoGuiaArLivre');
+      await regiao.locator('option').nth(1).waitFor({ state: 'attached' });
+      const opcoes = await regiao.locator('option').evaluateAll(items => items.filter(o => o.value).map(o => ({ value: o.value, label: o.textContent })));
+      const escolha = opcoes.find(o => /Plano Piloto|Brasília/i.test(o.label)) || opcoes[0];
+      await regiao.selectOption(escolha.value);
+      const mapa = p.locator('#parquesDialog .guia-mapa-superficie');
+      await mapa.waitFor({ timeout: 30000 });
+      await mapa.scrollIntoViewIfNeeded();
+      await pausa(2500);
+      await clicar(p.getByRole('button', { name: 'Aumentar zoom' }), 1600);
+      const seletor = p.locator('#parqueSelecionado');
+      if (await seletor.locator('option').count() > 1) await seletor.selectOption({ index: 1 });
+      await mapa.scrollIntoViewIfNeeded();
+      await pausa(2300);
+      break;
+    }
     case 'treino':
       await f.treino(p);
       break;

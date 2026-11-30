@@ -75,7 +75,7 @@ async function editor(pagina, nome, titulo, gravando) {
   await botao(pagina, 'Adicionar manualmente').waitFor();
 }
 
-async function manual(pagina, gravando) {
+async function manual(pagina, gravando, aoArLivre = false) {
   await clicar(botao(pagina, 'Adicionar manualmente'));
   const dialogo = pagina.locator('#exerciseConfigDialog');
   const campos = { customName: exercicio, series: '2', duration: '5 minutos', repetitions: '8', frequency: '2 vezes por semana' };
@@ -84,6 +84,7 @@ async function manual(pagina, gravando) {
     if (gravando) await digitar(campo, valor);
     else await campo.fill(valor);
   }
+  if (aoArLivre) await dialogo.locator('[name=indicacao_ar_livre]').check();
   await clicar(botao(dialogo, 'Concluir inserção'));
   await clicar(botao(pagina.locator('#page-exercise-source-prof.active'), 'Voltar ao plano'));
   await pagina.locator('#resumoExerciciosPlano').getByText(exercicio, { exact: false }).waitFor();

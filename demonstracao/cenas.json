@@ -12,6 +12,7 @@
   {"id":"clima","segundos":18,"titulo":"Contexto meteorológico","texto":"O histórico do diário exibe as informações ambientais disponíveis para a referência de Brasília.","perfil":"PACIENTE"},
   {"id":"historico","segundos":20,"titulo":"Histórico do paciente","texto":"O calendário permite consultar atividades concluídas e registros anteriores.","perfil":"PACIENTE"},
   {"id":"acompanhamento","segundos":22,"titulo":"Acompanhamento profissional","texto":"O fisioterapeuta consulta os registros do paciente vinculado e seleciona o período de acompanhamento.","perfil":"FISIO"},
+  {"id":"mapa","segundos":35,"titulo":"Mapa de parques próximos","texto":"Abra o mapa de um exercício prescrito ao ar livre, escolha uma região e explore os parques.","perfil":"PACIENTE"},
   {"id":"verificacao","segundos":22,"titulo":"Verificação técnica e funcional","texto":"O projeto documenta testes automatizados e seus resultados. A verificação não constitui validação clínica nem avaliação de usabilidade com participantes. O desenvolvimento do software não demonstrou eficácia clínica."},
   {"id":"creditos","segundos":19,"titulo":"Autonomia em Movimento · TCC II","texto":"Curso de Fisioterapia · Universidade de Brasília\nHUB/UnB é um cenário pretendido de aplicação futura.\nA prescrição e as adaptações cabem exclusivamente ao fisioterapeuta."}
 ]
