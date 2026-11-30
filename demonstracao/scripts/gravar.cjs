@@ -165,9 +165,9 @@ async function gravar(browser, cena, diretorio) {
     await pagina.screencast.start({ path: origem, size: config.viewport, fps: 30 });
     const comeco = performance.now();
     try {
-      await pausa(1600);
+      await pausa(4000);
       await demonstrar(pagina, cena, estado);
-      await pausa(Math.max(3000, cena.segundos * 1000 - (performance.now() - comeco)));
+      await pausa(Math.max(6000, cena.segundos * 1000 - (performance.now() - comeco)));
     } finally {
       await pagina.screencast.stop();
     }
