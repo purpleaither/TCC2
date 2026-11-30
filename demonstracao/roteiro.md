@@ -13,7 +13,7 @@ O vídeo tem duração prevista de **5 min 21 s**, com 15 páginas em 16:9. A du
 | 7 | Biblioteca | 32 s | Consulta à ExerciseBank, reprodução de exemplo disponível e seleção para o rascunho. |
 | 8 | Área do paciente | 15 s | Página inicial e navegação da conta fictícia. |
 | 9 | Treino | 26 s | Prescrição e registro de conclusão da sessão fictícia. |
-| 10 | Diário | 34 s | Exemplo musculoesquelético com dor, bem-estar e sinais atípicos. |
+| 10 | Diário | 34 s | Perguntas exibidas no perfil do paciente, bem-estar e sinais atípicos. |
 | 11 | Clima | 18 s | Dados disponíveis no detalhe do registro. Quando o fornecedor falha, vale o estado de indisponibilidade da própria interface. |
 | 12 | Histórico | 20 s | Calendário e ficha da sessão concluída. |
 | 13 | Acompanhamento | 22 s | Registros do paciente vinculado e filtro de período. |

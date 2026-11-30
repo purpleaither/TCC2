@@ -222,7 +222,8 @@ async function executar() {
         // A primeira linha do Playwright indica a operação, sem incluir parâmetros de login.
         if (cena.perfil === 'publico') console.error(erro.message.split('\n')[0]);
         const motivo = erro.name === 'TimeoutError' ? 'tempo limite em ' + erro.message.split(':')[0] :
-          (erro.message.startsWith('Credenciais fictícias ausentes') ? erro.message : 'fluxo ou validação técnica');
+          (erro.message.startsWith('DEMO: ') ? erro.message.slice(6) :
+            (erro.message.startsWith('Credenciais fictícias ausentes') ? erro.message : 'fluxo ou validação técnica'));
         await relatar(cena.id + ' falhou · ' + motivo + '.');
       }
       await salvarManifesto();

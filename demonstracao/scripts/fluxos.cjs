@@ -94,10 +94,24 @@ function cartaoPlano(pagina, titulo) {
 }
 
 async function salvarPlano(pagina, titulo) {
-  await clicar(pagina.locator('#salvarPlanoBtn'));
   const cartao = cartaoPlano(pagina, titulo);
-  await cartao.waitFor();
-  await cartao.scrollIntoViewIfNeeded();
+  const falha = pagina.locator('#authFlash').filter({ hasText: 'Não foi possível salvar o plano' });
+  const respostas = [];
+  const observar = resposta => {
+    const tabela = new URL(resposta.url()).pathname.match(/\/rest\/v1\/(care_plans|plan_exercises)$/);
+    if (tabela && resposta.request().method() === 'POST') respostas.push(tabela[1] + ' HTTP ' + resposta.status());
+  };
+  pagina.on('response', observar);
+  try {
+    await clicar(pagina.locator('#salvarPlanoBtn'));
+    await cartao.or(falha).first().waitFor();
+    await cartao.scrollIntoViewIfNeeded({ timeout: 5000 });
+  } catch {
+    throw Error('DEMO: Plano sem confirmação na interface (' + (respostas.join(', ') || 'nenhum POST observado') + ').');
+  } finally {
+    pagina.off('response', observar);
+  }
+
 }
 
 async function excluirPlano(pagina, titulo, nome) {
@@ -144,22 +158,35 @@ async function biblioteca(pagina) {
 
 async function diario(pagina) {
   await menu(pagina, 'Registro de sintomas', 'sintomas');
-  if (await pagina.locator('#page-sintomas').getAttribute('data-dominio') !== 'musculoesqueletico') {
-    throw Error('O roteiro do diário exige a conta fictícia musculoesquelética.');
+  const painel = pagina.locator('#page-sintomas');
+  const proximo = painel.locator('#diarioProximo');
+  const salvar = painel.locator('#diarioSalvar');
+  const escolhas = [
+    ['#dorParadoComparacao', '4'], ['#dorMovimentoComparacao', '6'],
+    ['#rigidezOptions', 'Moderada'], ['#fadigaOptions', 'Leve'],
+    ['#humorOptions', 'Desanimado'], ['#atividadeOptions', 'Moderada'], ['#atipicoOptions', 'Não'],
+  ];
+  const medidas = { dyspnea_rest: 2, dyspnea_exertion: 3, cough_level: 1,
+    secretion_level: 1, airway_dryness: 1 };
+  for (let etapa = 0; etapa < 12; etapa++) {
+    for (const [seletor, valor] of escolhas) {
+      const opcao = botao(painel.locator(seletor), valor);
+      if (await opcao.isVisible()) await clicar(opcao);
+    }
+    for (const [id, valor] of Object.entries(medidas)) {
+      const opcao = painel.locator('#' + id + ' button[value="' + valor + '"]');
+      if (await opcao.isVisible()) await clicar(opcao);
+    }
+    if (await salvar.isVisible()) break;
+    await clicar(proximo);
+    if (await painel.locator('#diarioErro').isVisible()) {
+      throw Error('DEMO: O diário não avançou após preencher a etapa.');
+    }
   }
-  await clicar(botao(pagina.locator('#dorParadoComparacao'), '4'));
-  await clicar(botao(pagina.locator('#dorMovimentoComparacao'), '6'));
-  await clicar(pagina.locator('#diarioProximo'));
-  await clicar(pagina.locator('#diarioProximo'));
-  for (const [id, valor] of [['rigidez', 'Moderada'], ['fadiga', 'Leve'], ['humor', 'Desanimado'], ['atividade', 'Moderada']]) {
-    await clicar(botao(pagina.locator('#' + id + 'Options'), valor));
-  }
-  await clicar(pagina.locator('#diarioProximo'));
-  await clicar(botao(pagina.locator('#atipicoOptions'), 'Não'));
   await Promise.all([
     pagina.waitForResponse(r => new URL(r.url()).pathname.endsWith('/rest/v1/symptom_records') &&
       r.request().method() === 'POST' && r.ok(), { timeout: 45000 }),
-    clicar(botao(pagina, 'Concluir registro de sintomas')),
+    clicar(salvar),
   ]);
   await pagina.locator('#page-inicio.active').waitFor();
 }

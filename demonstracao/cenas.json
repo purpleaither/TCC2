@@ -8,7 +8,7 @@
   {"id":"biblioteca","segundos":32,"titulo":"Biblioteca de exercícios","texto":"A ExerciseBank oferece busca, filtros e vídeos quando disponíveis. A seleção e a parametrização são feitas pelo fisioterapeuta.","perfil":"FISIO"},
   {"id":"paciente","segundos":15,"titulo":"Início do paciente","texto":"A página inicial dá acesso aos exercícios atribuídos e ao registro de sintomas.","perfil":"PACIENTE"},
   {"id":"treino","segundos":26,"titulo":"Exercícios e conclusão do treino","texto":"O paciente consulta a prescrição e registra a conclusão da sessão.","perfil":"PACIENTE"},
-  {"id":"diario","segundos":34,"titulo":"Registro de sintomas","texto":"Neste exemplo musculoesquelético, o diário registra dor em repouso e ao movimento, bem-estar e sinais atípicos.","perfil":"PACIENTE"},
+  {"id":"diario","segundos":34,"titulo":"Registro de sintomas","texto":"O diário apresenta perguntas de acordo com o perfil do plano e registra o bem-estar e sinais atípicos.","perfil":"PACIENTE"},
   {"id":"clima","segundos":18,"titulo":"Contexto meteorológico","texto":"O histórico do diário exibe as informações ambientais disponíveis para a referência de Brasília.","perfil":"PACIENTE"},
   {"id":"historico","segundos":20,"titulo":"Histórico do paciente","texto":"O calendário permite consultar atividades concluídas e registros anteriores.","perfil":"PACIENTE"},
   {"id":"acompanhamento","segundos":22,"titulo":"Acompanhamento profissional","texto":"O fisioterapeuta consulta os registros do paciente vinculado e seleciona o período de acompanhamento.","perfil":"FISIO"},
