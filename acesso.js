@@ -382,7 +382,8 @@ async function obterClimaLocal() {
 }
 
 async function obterQualidadeAr(){
-  const resposta=await fetch("/api/air-quality",{cache:"no-store",signal:AbortSignal.timeout(15000)});
+  // Os dados opcionais do ar têm um limite próprio para não atrasar a gravação.
+  const resposta=await fetch("/api/air-quality",{cache:"no-store",signal:AbortSignal.timeout(2000)});
   if(!resposta.ok)throw Error("Qualidade do ar indisponível");
   const dados=await resposta.json();
   return Object.fromEntries(camposQualidadeAr
