@@ -957,7 +957,6 @@ function renderProfessionalMonitoring(windows, periodRecords){
     return;
   }
 
-  root.append(el("h2", "Acompanhamento do paciente", "card-title"));
   const shortDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour:"2-digit", minute:"2-digit" });
   const latestByDay = new Map();
   for (const record of periodRecords) {
@@ -966,7 +965,7 @@ function renderProfessionalMonitoring(windows, periodRecords){
   }
   const recent = [...periodRecords].reverse();
   const workoutCard = el("section", undefined, "card");
-  workoutCard.append(el("h3", "Treinos concluídos por semana", "card-title"),
+  workoutCard.append(el("h2", "Treinos concluídos por semana", "card-title"),
     el("p", "Cada treino conta uma vez no gráfico.", "card-text"));
   if (professionalWorkouts === null) {
     workoutCard.append(el("p", "Não foi possível carregar os treinos.", "card-text-small"));
@@ -1036,7 +1035,7 @@ function renderProfessionalMonitoring(windows, periodRecords){
 
   for (const [key, title, escala] of indicadores) {
     const card = el("section", undefined, "card");
-    card.append(el("h3", title, "card-title"));
+    card.append(el("h2", title, "card-title"));
     const valores = Array.isArray(escala) ? escala : null;
     const maximo = valores ? valores.length - 1 : escala;
     const rows = recent.flatMap(record => {

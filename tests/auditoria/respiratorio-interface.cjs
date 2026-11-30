@@ -176,6 +176,7 @@ window.cenarioProf = () => {
     await p.locator('#createPlanEntry').waitFor();
     await p.evaluate(()=>window.AppAuth.navigate("registros-prof"));
     await p.locator("#periodoAcompanhamento").waitFor();
+    assert.equal(await p.getByText('Acompanhamento do paciente',{exact:true}).count(),0);
     const blocos=p.locator('#graficosRegistrosProf > details');
     assert.deepEqual(await blocos.locator('> summary').allTextContents(),[
       'Treinos concluídos','Sintomas e atividade física','Registros por dia'
