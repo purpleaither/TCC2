@@ -53,7 +53,7 @@ for (const c of casos) {
 }
 await writeFile(pasta + '/desempenho-operacoes.json', JSON.stringify({
   commit: await readFile(pasta + '/commit.txt', 'utf8').then(x => x.trim()),
-  navegador: versao, ambiente: 'Ubuntu 24.04, aplicação publicada e APIs reais', rede: 'Runner GitHub sem throttling',
+  navegador: versao, ambiente: process.env.TCC_SUPABASE_URL ? 'Aplicação candidata, Supabase descartável e APIs externas reais' : 'Aplicação avaliada com Supabase hospedado e APIs externas reais', rede: 'Runner GitHub sem throttling',
   cache: 'Novo Chromium por script, cache padrão dentro da operação', casos,
 }, null, 2));
 console.log(JSON.stringify(casos, null, 2));

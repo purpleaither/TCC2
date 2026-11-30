@@ -261,9 +261,13 @@ function updatePatientSelectors() {
 async function selectPatient(id) {
   if(!isProfessional() || !patients.some(p=>p.id===id))return;
   if(busy){updatePatientSelectors();return;}
+  const mudou=patientId!==id;
   patientId=id;
   clearPlanForm();
-  updatePatientSelectors();
+  if(mudou){
+    plans=[];
+    renderProfessionalPlans();
+  }else updatePatientSelectors();
   await loadPatientData();
 }
 const outdoorGuide = criarGuiaAoArLivre($("guiaArLivre"), refreshOutdoorGuide);
@@ -381,7 +385,7 @@ async function loadPatientData() {
   const orientacoesContainer=document.getElementById('orientacoesPersonalizadas');
   if(regrasContainer)regrasContainer.replaceChildren();
   if(orientacoesContainer){orientacoesContainer.hidden=true;orientacoesContainer.replaceChildren();}
-  plans=[];
+  if(!professional||!selectedPatient)plans=[];
   records=[];
   professionalWorkouts = undefined;
   if (professional && selectedPatient) renderProfessionalRecords();
