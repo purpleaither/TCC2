@@ -109,3 +109,9 @@ A incorporação simulada preservou os arquivos de gravação da `main`. A integ
 ### Preparação da incorporação autorizada
 
 No SHA `dd0b0c2`, a candidata, a auditoria complementar, a acessibilidade, as regras, as identidades fictícias e o Firefox passaram. O MVP reprovou em CI-05A, na etapa de integração meteorológica. A autorização de incorporação foi registrada com a homologação parcial. O reteste real da ExerciseBank continua no workflow manual da candidata. As regressões automáticas da `main` registram os casos reais como não executados. [Candidata](https://github.com/purpleaither/TCC2/actions/runs/46336419814) · [Auditoria](https://github.com/purpleaither/TCC2/actions/runs/46336419804) · [MVP](https://github.com/purpleaither/TCC2/actions/runs/46336419781)
+
+### Publicação de 30/11/2026
+
+A `main` recebeu o commit `1b1dbea1059735ffccc0b5b58b07e0e1aefce9a8` em 30/11/2026, com os arquivos de gravação da demonstração preservados. A Vercel registrou o deploy como concluído. O domínio público serviu `index.html`, `acesso.js`, `app.js`, `style.css` e `preferencias.js` idênticos aos arquivos do commit. A abertura da tela de login passou em Chromium e Firefox, em desktop e mobile, com HTTP 200 e sem rolagem horizontal. A configuração pública aponta para o projeto Supabase da migração `20261130013942`. [Commit](https://github.com/purpleaither/TCC2/commit/1b1dbea1059735ffccc0b5b58b07e0e1aefce9a8) · [Deploy](https://vercel.com/tcc-3/tcc2/BpJJKpcEn3uN3E1sFvmGWFVVDnru) · [Produção](https://tcc2-lime.vercel.app/)
+
+A verificação pública abrange disponibilidade e correspondência de versão. A regressão autenticada da `main` tem execução própria. A homologação integral permanece pendente, com CT22 e CT46 reais não executados. [MVP publicado](https://github.com/purpleaither/TCC2/actions/runs/46407503548) · [Firefox](https://github.com/purpleaither/TCC2/actions/runs/46407503581)
