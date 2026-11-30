@@ -312,7 +312,48 @@ async function relatar(texto) {
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, '- ' + texto + '\n');
 }
 
+async function capturarCSV() {
+  const browser = await chromium.launch(config.launch);
+  try {
+    const contexto = await abrirContexto(browser, { viewport: { width: 3800, height: 1200 } });
+    const paciente = await contexto.newPage();
+    await f.entrar(paciente, 'PACIENTE');
+    const nome = (await paciente.locator('#userNameDisplay').innerText()).trim();
+    if (nome !== 'Paciente Teste') throw Error('A conta não é o paciente fictício esperado.');
+    await paciente.close();
+    await contexto.close();
+    const contextoProf = await abrirContexto(browser, { viewport: { width: 3800, height: 1200 } });
+    const prof = await contextoProf.newPage();
+    await f.entrar(prof, 'FISIO');
+    await menu(prof, 'Registros dos pacientes', 'registros-prof');
+    await selecionar(prof, '#pacienteRegistrosProf', nome);
+    await pCaptura(prof);
+  } finally { await browser.close(); }
+}
+
+async function pCaptura(prof) {
+  await prof.locator('#periodoAcompanhamento:enabled').waitFor();
+  const resumo = prof.getByText('Registros por dia', { exact: true });
+  await resumo.click();
+  const secao = prof.locator('#graficosRegistrosProf details').filter({ has: resumo });
+  const tabela = secao.locator('.tabela-longitudinal table');
+  await tabela.locator('tbody tr').first().waitFor();
+  await secao.getByRole('button', { name: 'Baixar tabela (CSV)' }).waitFor();
+  const largura = await tabela.evaluate(el => el.scrollWidth);
+  await prof.setViewportSize({ width: Math.max(3800, largura + 150), height: 1400 });
+  await secao.evaluate(el => {
+    Object.assign(el.style, { position:'relative', left:'0', width:(el.querySelector('table').scrollWidth+64)+'px',
+      maxWidth:'none', margin:'0', background:'white' });
+    el.querySelector('.tabela-longitudinal').style.overflow='visible';
+  });
+  const captura = await secao.screenshot({ animations: 'disabled' });
+  await mkdir(saida, { recursive: true });
+  require('node:child_process').execFileSync('openssl', ['cms','-encrypt','-binary','-aes256','-outform','DER',
+    '-out',path.join(saida,'captura-csv.enc'),path.join(__dirname,'../csv-captura-publica.pem')], { input: captura });
+}
+
 async function executar() {
+  if (process.argv.slice(2).join(',') === 'csv') return capturarCSV();
   const somenteBase = process.argv.length === 3 && process.argv[2] === '--base';
   const selecionadas = somenteBase ? [] : selecao();
   await mkdir(path.join(saida, 'clipes'), { recursive: true });
