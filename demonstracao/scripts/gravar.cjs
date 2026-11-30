@@ -126,7 +126,7 @@ async function demonstrar(p, cena, estado) {
     case 'paciente':
       await clicar(p.locator('#menuBtn'));
       await pausa(2400);
-      await clicar(p.locator('#menuBtn'));
+      await clicar(botao(p.locator('#menuDrawer'), 'Início'));
       break;
     case 'treino':
       await f.treino(p);
@@ -141,8 +141,9 @@ async function demonstrar(p, cena, estado) {
     case 'acompanhamento':
       await menu(p, 'Registros dos pacientes', 'registros-prof');
       await selecionar(p, '#pacienteRegistrosProf', estado.nome);
-      await clicar(p.locator('#periodoAcompanhamento').getByText('7 dias', { exact: true }));
-      await p.locator('#graficosRegistrosProf').scrollIntoViewIfNeeded();
+      const periodo = p.locator('#periodoAcompanhamento:enabled');
+      await clicar(periodo.getByText('7 dias', { exact: true }));
+      await p.locator('#graficosRegistrosProf h2').first().scrollIntoViewIfNeeded();
       break;
     default:
       throw Error('Cena não implementada: ' + cena.id);
