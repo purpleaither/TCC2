@@ -142,6 +142,8 @@ async function demonstrar(p, cena, estado) {
       await clicar(p.locator('#menuBtn'));
       await pausa(2400);
       await clicar(botao(p.locator('#menuDrawer'), 'Início'));
+      await clicar(p.locator('#abrirAcessibilidade'));
+      await pausa(2600);
       break;
     case 'treino':
       await f.treino(p);
@@ -285,4 +287,5 @@ executar().catch(erro => {
   if (erro.message.startsWith('Seleção inválida')) console.error(erro.message);
   process.exitCode = 1;
 });
+
 
