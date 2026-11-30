@@ -1,18 +1,132 @@
 [
-  {"id":"capa","segundos":12,"titulo":"Autonomia em Movimento","texto":"Demonstração do MVP\nTrabalho de Conclusão de Curso II · Fisioterapia\nUniversidade de Brasília"},
-  {"id":"finalidade","segundos":16,"titulo":"Continuidade do cuidado fisioterapêutico","texto":"O MVP reúne exercícios prescritos, diário de sintomas e acompanhamento entre atendimentos. A demonstração usa contas e dados fictícios.","perfil":"texto"},
-  {"id":"acesso","segundos":12,"titulo":"Acesso à plataforma","texto":"A autenticação direciona cada conta ao seu perfil de acesso. As credenciais ficam fora da gravação.","perfil":"publico"},
-  {"id":"profissional","segundos":18,"titulo":"Painel do fisioterapeuta","texto":"O profissional seleciona um paciente já vinculado e acessa seus planos, registros e regras personalizadas.","perfil":"FISIO"},
-  {"id":"plano","segundos":32,"titulo":"Plano terapêutico individualizado","texto":"O fisioterapeuta define as orientações e os parâmetros de cada exercício do plano.","perfil":"FISIO"},
-  {"id":"manual","segundos":23,"titulo":"Cadastro manual de exercício","texto":"O cadastro permite informar nome, séries, repetições e frequência.","perfil":"FISIO"},
-  {"id":"biblioteca","segundos":32,"titulo":"Biblioteca de exercícios","texto":"A ExerciseBank oferece busca, filtros e vídeos quando disponíveis. A seleção e a parametrização são feitas pelo fisioterapeuta.","perfil":"FISIO"},
-  {"id":"paciente","segundos":15,"titulo":"Início do paciente","texto":"A página inicial dá acesso aos exercícios atribuídos e ao registro de sintomas.","perfil":"PACIENTE"},
-  {"id":"treino","segundos":26,"titulo":"Exercícios e conclusão do treino","texto":"O paciente consulta a prescrição e registra a conclusão da sessão.","perfil":"PACIENTE"},
-  {"id":"diario","segundos":34,"titulo":"Registro de sintomas","texto":"O diário apresenta perguntas de acordo com o perfil do plano e registra o bem-estar e sinais atípicos.","perfil":"PACIENTE"},
-  {"id":"clima","segundos":18,"titulo":"Contexto meteorológico","texto":"O histórico do diário exibe as informações ambientais disponíveis para a referência de Brasília.","perfil":"PACIENTE"},
-  {"id":"historico","segundos":20,"titulo":"Histórico do paciente","texto":"O calendário permite consultar atividades concluídas e registros anteriores.","perfil":"PACIENTE"},
-  {"id":"acompanhamento","segundos":22,"titulo":"Acompanhamento profissional","texto":"O fisioterapeuta consulta os registros do paciente vinculado e seleciona o período de acompanhamento.","perfil":"FISIO"},
-  {"id":"mapa","segundos":35,"titulo":"Mapa de parques próximos","texto":"Abra o mapa de um exercício prescrito ao ar livre, escolha uma região e explore os parques.","perfil":"PACIENTE"},
-  {"id":"verificacao","segundos":22,"titulo":"Verificação técnica e funcional","texto":"O projeto documenta testes automatizados e seus resultados. A verificação não constitui validação clínica nem avaliação de usabilidade com participantes. O desenvolvimento do software não demonstrou eficácia clínica."},
-  {"id":"creditos","segundos":19,"titulo":"Autonomia em Movimento · TCC II","texto":"Curso de Fisioterapia · Universidade de Brasília\nHUB/UnB é um cenário pretendido de aplicação futura.\nA prescrição e as adaptações cabem exclusivamente ao fisioterapeuta."}
+  {
+    "id": "capa",
+    "segundos": 12,
+    "titulo": "Autonomia em Movimento",
+    "texto": "Demonstração do MVP\nTrabalho de Conclusão de Curso II · Fisioterapia\nUniversidade de Brasília"
+  },
+  {
+    "id": "finalidade",
+    "segundos": 16,
+    "titulo": "Continuidade do cuidado fisioterapêutico",
+    "texto": "O MVP reúne exercícios prescritos, diário de sintomas e acompanhamento entre atendimentos. A demonstração usa contas e dados fictícios.",
+    "perfil": "texto"
+  },
+  {
+    "id": "acesso",
+    "segundos": 12,
+    "titulo": "Acesso à plataforma",
+    "texto": "A autenticação direciona cada conta ao seu perfil de acesso. As credenciais ficam fora da gravação.",
+    "perfil": "publico"
+  },
+  {
+    "id": "profissional",
+    "segundos": 18,
+    "titulo": "Painel do fisioterapeuta",
+    "texto": "O profissional seleciona um paciente já vinculado e acessa seus planos, registros e regras personalizadas.",
+    "perfil": "FISIO"
+  },
+  {
+    "id": "plano",
+    "segundos": 32,
+    "titulo": "Plano terapêutico individualizado",
+    "texto": "O fisioterapeuta define as orientações e os parâmetros de cada exercício do plano.",
+    "perfil": "FISIO"
+  },
+  {
+    "id": "manual",
+    "segundos": 23,
+    "titulo": "Cadastro manual de exercício",
+    "texto": "O cadastro permite informar nome, séries, repetições e frequência.",
+    "perfil": "FISIO"
+  },
+  {
+    "id": "biblioteca",
+    "segundos": 32,
+    "titulo": "Biblioteca de exercícios",
+    "texto": "A ExerciseBank oferece busca, filtros e vídeos quando disponíveis. A seleção e a parametrização são feitas pelo fisioterapeuta.",
+    "perfil": "FISIO"
+  },
+  {
+    "id": "paciente",
+    "segundos": 15,
+    "titulo": "Início do paciente",
+    "texto": "A página inicial dá acesso aos exercícios atribuídos e ao registro de sintomas.",
+    "perfil": "PACIENTE"
+  },
+  {
+    "id": "treino",
+    "segundos": 26,
+    "titulo": "Exercícios e conclusão do treino",
+    "texto": "O paciente consulta a prescrição e registra a conclusão da sessão.",
+    "perfil": "PACIENTE"
+  },
+  {
+    "id": "diario",
+    "segundos": 34,
+    "titulo": "Registro de sintomas",
+    "texto": "O diário apresenta perguntas de acordo com o perfil do plano e registra o bem-estar e sinais atípicos.",
+    "perfil": "PACIENTE"
+  },
+  {
+    "id": "clima",
+    "segundos": 18,
+    "titulo": "Contexto meteorológico",
+    "texto": "O histórico do diário exibe as informações ambientais disponíveis para a referência de Brasília.",
+    "perfil": "PACIENTE"
+  },
+  {
+    "id": "historico",
+    "segundos": 20,
+    "titulo": "Histórico do paciente",
+    "texto": "O calendário permite consultar atividades concluídas e registros anteriores.",
+    "perfil": "PACIENTE"
+  },
+  {
+    "id": "acompanhamento",
+    "segundos": 22,
+    "titulo": "Acompanhamento profissional",
+    "texto": "O fisioterapeuta consulta os registros do paciente vinculado e seleciona o período de acompanhamento.",
+    "perfil": "FISIO"
+  },
+  {
+    "id": "mapa",
+    "segundos": 48,
+    "titulo": "Mapa de parques próximos",
+    "texto": "Abra o mapa de um exercício prescrito ao ar livre, escolha uma região e explore os parques.",
+    "perfil": "PACIENTE"
+  },
+  {
+    "id": "verificacao",
+    "segundos": 22,
+    "titulo": "Verificação técnica e funcional",
+    "texto": "O projeto documenta testes automatizados e seus resultados. A verificação não constitui validação clínica nem avaliação de usabilidade com participantes. O desenvolvimento do software não demonstrou eficácia clínica."
+  },
+  {
+    "id": "creditos",
+    "segundos": 19,
+    "titulo": "Autonomia em Movimento · TCC II",
+    "texto": "Curso de Fisioterapia · Universidade de Brasília\nHUB/UnB é um cenário pretendido de aplicação futura.\nA prescrição e as adaptações cabem exclusivamente ao fisioterapeuta."
+  },
+  {
+    "id": "orientacoes",
+    "segundos": 14,
+    "titulo": "Orientações ao paciente",
+    "texto": "O menu abre os conteúdos de orientação da plataforma.",
+    "perfil": "PACIENTE"
+  },
+  {
+    "id": "conta",
+    "segundos": 12,
+    "titulo": "Minha conta",
+    "texto": "O paciente consulta os dados da sua conta.",
+    "perfil": "PACIENTE"
+  },
+  {
+    "id": "regras",
+    "segundos": 14,
+    "titulo": "Regras personalizadas",
+    "texto": "O fisioterapeuta abre a área de regras do paciente vinculado.",
+    "perfil": "FISIO"
+  }
 ]

@@ -43,7 +43,7 @@ async function preparar(browser, cena) {
   const contextos = [];
   const estado = { async fechar() { await Promise.all(contextos.map(c => c.close())); } };
   async function conta(perfil) {
-    const contexto = await abrirContexto(browser);
+    const contexto = await abrirContexto(browser, cena.id === 'mapa' && perfil === 'PACIENTE' ? { permissions: ['geolocation'], geolocation: { latitude: -15.7942, longitude: -47.8822, accuracy: 20 } } : {});
     contextos.push(contexto);
     const pagina = await contexto.newPage();
     await f.entrar(pagina, perfil);
@@ -53,7 +53,7 @@ async function preparar(browser, cena) {
   try {
     const principal = await conta(cena.perfil);
     const precisaVinculo = ['profissional', 'plano', 'manual', 'biblioteca', 'treino',
-      'historico', 'acompanhamento', 'mapa'].includes(cena.id);
+      'historico', 'acompanhamento', 'mapa', 'regras'].includes(cena.id);
     const paciente = cena.perfil === 'PACIENTE' ? principal : precisaVinculo ? await conta('PACIENTE') : null;
     if (paciente) {
       estado.nome = (await paciente.pagina.locator('#userNameDisplay').innerText()).trim();
@@ -166,9 +166,50 @@ async function demonstrar(p, cena, estado) {
       const seletor = p.locator('#parqueSelecionado');
       if (await seletor.locator('option').count() > 1) await seletor.selectOption({ index: 1 });
       await mapa.scrollIntoViewIfNeeded();
-      await pausa(2300);
+      await pausa(2600);
+      const dialogo = p.locator('#parquesDialog');
+      const atalhos = dialogo.locator('.mapa-aplicativos');
+      const google = atalhos.getByRole('link', { name: 'Google Maps' });
+      const waze = atalhos.getByRole('link', { name: 'Waze' });
+      await atalhos.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      await google.waitFor({ state: 'visible' });
+      await waze.waitFor({ state: 'visible' });
+      for (const link of [google, waze]) {
+        if (!(await link.getAttribute('href'))) throw Error('Atalho de mapa sem destino');
+        await link.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+        await pausa(2700);
+        const visible = await link.evaluate(el => {
+          const r = el.getBoundingClientRect(), d = el.closest('dialog').getBoundingClientRect();
+          return r.bottom <= Math.min(d.bottom, innerHeight) && r.top >= Math.max(d.top, 0) &&
+            r.right <= innerWidth && r.left >= 0;
+        });
+        if (!visible) throw Error('Atalho de mapa fora da tela');
+      }
+      const iniciar = dialogo.locator('[data-trajeto-acao]');
+      await clicar(iniciar, 1800);
+      await dialogo.locator('[data-trajeto-instrucao]').scrollIntoViewIfNeeded();
+      await pausa(5200);
+      if ((await iniciar.innerText()).includes('Encerrar')) await clicar(iniciar, 1200);
+      await clicar(dialogo.getByRole('button', { name: 'Alterar localização', exact: true }), 1200);
+      await clicar(dialogo.getByRole('button', { name: 'Fechar', exact: true }), 1600);
       break;
     }
+    case 'orientacoes':
+      await menu(p, 'Orientações', 'orientacoes');
+      await pausa(3300);
+      await p.locator('#page-orientacoes .card').last().scrollIntoViewIfNeeded();
+      await pausa(2900);
+      break;
+    case 'conta':
+      await menu(p, 'Minha conta', 'contatos');
+      await pausa(3600);
+      break;
+    case 'regras':
+      await selecionar(p, '#pacienteProf', estado.nome);
+      await clicar(botao(p, 'Gerenciar regras'));
+      await p.locator('#page-regras-prof.active').waitFor();
+      await pausa(3700);
+      break;
     case 'treino':
       await f.treino(p);
       break;
