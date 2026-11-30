@@ -319,7 +319,7 @@ async function capturarCSV() {
     const paciente = await contexto.newPage();
     await f.entrar(paciente, 'PACIENTE');
     const nome = (await paciente.locator('#userNameDisplay').innerText()).trim();
-    if (nome !== 'Paciente Teste') throw Error('A conta não é o paciente fictício esperado.');
+    if (!/^paciente\s+teste$/i.test(nome)) throw Error('Conta fictícia não reconhecida');
     await paciente.close();
     await contexto.close();
     const contextoProf = await abrirContexto(browser, { viewport: { width: 3800, height: 1200 } });
@@ -327,18 +327,20 @@ async function capturarCSV() {
     await f.entrar(prof, 'FISIO');
     await menu(prof, 'Registros dos pacientes', 'registros-prof');
     await selecionar(prof, '#pacienteRegistrosProf', nome);
+    console.log('Vínculo fictício selecionado');
     await pCaptura(prof);
   } finally { await browser.close(); }
 }
 
 async function pCaptura(prof) {
   await prof.locator('#periodoAcompanhamento:enabled').waitFor();
-  const resumo = prof.getByText('Registros por dia', { exact: true });
+  const resumo = prof.locator('#graficosRegistrosProf summary').filter({ hasText: /^Registros por dia$/ });
   await resumo.click();
-  const secao = prof.locator('#graficosRegistrosProf details').filter({ has: resumo });
+  const secao = resumo.locator('..');
   const tabela = secao.locator('.tabela-longitudinal table');
   await tabela.locator('tbody tr').first().waitFor();
   await secao.getByRole('button', { name: 'Baixar tabela (CSV)' }).waitFor();
+  console.log('Tabela CSV localizada');
   const largura = await tabela.evaluate(el => el.scrollWidth);
   await prof.setViewportSize({ width: Math.max(3800, largura + 150), height: 1400 });
   await secao.evaluate(el => {
@@ -347,6 +349,7 @@ async function pCaptura(prof) {
     el.querySelector('.tabela-longitudinal').style.overflow='visible';
   });
   const captura = await secao.screenshot({ animations: 'disabled' });
+  console.log('PNG capturado');
   await mkdir(saida, { recursive: true });
   require('node:child_process').execFileSync('openssl', ['cms','-encrypt','-binary','-aes256','-outform','DER',
     '-out',path.join(saida,'captura-csv.enc'),path.join(__dirname,'../csv-captura-publica.pem')], { input: captura });
@@ -425,6 +428,10 @@ async function executar() {
 executar().catch(erro => {
   console.error(process.argv.includes('--base') ? 'Falha ao gerar a base editável.' : 'Falha na inicialização da gravação.');
   if (erro.message.startsWith('Seleção inválida')) console.error(erro.message);
+  if (process.argv.includes('csv')) {
+    console.error(erro.name, erro.code || '', erro.message === 'Conta fictícia não reconhecida' ? erro.message : '',
+      erro.stack?.split('\n').filter(l => l.includes('gravar.cjs') || l.includes('fluxos.cjs')).slice(0, 4).join('\n'));
+  }
   process.exitCode = 1;
 });
 
