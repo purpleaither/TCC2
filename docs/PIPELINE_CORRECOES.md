@@ -59,3 +59,43 @@ O tipo de usuário vem de `profiles.role`. O domínio do diário vem dos planos 
 **Situação registrada: homologação parcial e incorporação à main pendente.** O CT46 depende de uma resposta válida na liberação da mídia da ExerciseBank. O teste de reprodução mantém o critério original e a resposta HTTP 429 continua registrada como falha. O CT26 também registrou disponibilidade intermitente do clima real entre as execuções nos dois navegadores.
 
 Um caso aprovado em uma bateria pode coexistir com falha do workflow por outro caso. Os resultados valem para o SHA e ambiente registrados. O commit exclusivamente documental usa os resultados dos SHAs indicados e não disparou uma bateria duplicada. Aprovado e reprovado são resultados de casos executados. Ignorado indica exclusão de escopo, como IM. Não executado indica ausência de resultado, como a primeira execução Firefox de `2462f7c`, que rejeitou a configuração antes de iniciar o job. Execuções em fila ou em andamento permanecem sem resultado final. A promoção exige fechar as baterias obrigatórias no mesmo código e obter autorização expressa para o merge. Se a publicação for autorizada, aplicar a migração `database/20261129235000_salvamento_atomico_planos.sql` após as anteriores e antes de publicar o frontend que chama `salvar_plano`.
+
+
+## Fechamento técnico de 30/11/2026
+
+### Evidências anteriores preservadas
+
+No SHA `ff861e281e5239c3e5e31d8abdcb73a9ec4113ae`, o reteste do MVP aprovou CT26 depois dos HTTP 504 da primeira tentativa, e o Firefox aprovou CT44. A auditoria complementar aprovou Lighthouse mobile e desktop, acessibilidade autenticada, rotas simuladas, privacidade estática e a execução da inspeção passiva ZAP. A gravação com clima na série operacional ficou bloqueada, com uma medição válida de 2.051 ms entre três rodadas e limite de 3.000 ms. As outras cinco operações aprovaram. A candidata confirmou HTTP 429 na liberação de mídia no CT46. [MVP - reteste](https://github.com/purpleaither/TCC2/actions/runs/46329431623/attempts/2) · [Firefox](https://github.com/purpleaither/TCC2/actions/runs/46329431619) · [Auditoria](https://github.com/purpleaither/TCC2/actions/runs/46329431767) · [Candidata](https://github.com/purpleaither/TCC2/actions/runs/46329431666)
+
+### Migração e incorporação
+
+A consulta somente leitura ao projeto Supabase TCC2 confirmou a ausência da versão `20261129235000` no histórico e da função `public.salvar_plano` no catálogo. As colunas exigidas estão presentes em `care_plans` e `plan_exercises`, ambas com RLS e quatro políticas. O `acesso.js` publicado correspondia byte a byte à `main` em `c8d544c87d486ea8838b7206f1e98c20f01afef0` e usa operações diretas nas tabelas. A migração só cria a RPC e configura seus privilégios, preservando as operações do frontend em produção. A candidata depende da aplicação prévia dessa migração. O SHA-256 do arquivo revisado é `e2ca19822120f940113e6db97c40259ccbd2e8e1c838d79da5a8427c677d7ffd`.
+
+A simulação de incorporação com a `main` concluiu sem conflito e preservou o workflow `.github/workflows/gravacao-demonstracao.yml` e todos os arquivos em `demonstracao/`. Os sete commits exclusivos da `main` tratam da gravação. Conferir novamente as referências antes de uma incorporação autorizada. Aplicação da migração, incorporação, publicação Vercel e verificação publicada aguardam os marcos em [Manutenção](MANUTENCAO.md).
+
+### Triagem da inspeção passiva
+
+O relatório ZAP do SHA `ff861e2` emitiu cinco alertas médios. Quatro decorrem da política CSP aplicada às páginas públicas, que obriga `frame-ancestors`, `object-src` e `base-uri`. As restrições adicionais estão em modo de observação. O alerta de token anti-CSRF apontou para um formulário `method="dialog"`, usado para interação local. As mutações autenticadas usam o token Bearer e o isolamento é exercitado pela regressão. A política completa em modo obrigatório continua como limitação, com ocorrências de `connect-src` do Supabase em loopback observadas nos relatórios do navegador. [Artefato da auditoria](https://github.com/purpleaither/TCC2/actions/runs/46329431767/artifacts/15338066301)
+
+### Alterações desta rodada
+
+- `05abf76ea4c122d5eef586cbdfa8575fc34c03f7` adicionou ID-FIC-01, o modo de adiamento da ExerciseBank, o caminho de reteste explícito, evidências de desempenho por rodada e asserções SQL de atomicidade, privilégios e preservação de regras.
+- `69e404ecd1eef73df8182943efa6a9e6915e62f4` corrigiu a limpeza da regra temporária no cenário SQL. A primeira tentativa reprovou porque a exclusão direta da regra exige permissão que o perfil profissional não possui. A transação do teste reverte os dados fictícios. [Primeira execução SQL](https://github.com/purpleaither/TCC2/actions/runs/46333159606) · [Reteste SQL](https://github.com/purpleaither/TCC2/actions/runs/46333462945)
+- ID-FIC-01 passou nos dois projetos Supabase independentes. Auth, perfis, vínculos, isolamento, concorrência da RPC e autorização de mídia simulada foram verificados. Os UUIDs e identidades enviadas ao provedor simulado permaneceram estáveis e distintos, com seis senhas diferentes. Ambos os volumes foram descartados. [Primeira execução](https://github.com/purpleaither/TCC2/actions/runs/46333159641) · [Reteste no SHA candidato](https://github.com/purpleaither/TCC2/actions/runs/46333462938)
+
+### Resultados do commit funcional `69e404ecd1eef73df8182943efa6a9e6915e62f4`
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| ID-FIC-01 - identidades, RLS e concorrência de duas edições | Aprovado nos dois bancos. Uma edição confirmou e a outra recebeu HTTP 409. O identificador do exercício permaneceu estável | [Identidades](https://github.com/purpleaither/TCC2/actions/runs/46333462938) |
+| Unitários, integração SQL, seis ações e treino adaptativo | Aprovado. 52 unitários também passaram localmente. O SQL confirma permissões de execução, criação e edição atômicas, reversão, conservação da regra referenciada e isolamento | [Regras e SQL](https://github.com/purpleaither/TCC2/actions/runs/46333462945) |
+| CI-01 a CI-07 em Chromium e regressão Firefox | Aprovado no escopo executado, incluindo autenticação, sessão, criação, edição, exclusão, histórico, correção e versionamento, CT26 e CT44, CT60 e CT61 e isolamento | [MVP](https://github.com/purpleaither/TCC2/actions/runs/46333462931) · [Firefox](https://github.com/purpleaither/TCC2/actions/runs/46333462899) |
+| CI-08 e CI-10, CT48 a CT51 | Aprovado no escopo automatizado de acessibilidade, teclado, larguras e preferências | [Acessibilidade](https://github.com/purpleaither/TCC2/actions/runs/46333463875) |
+| Verificação da versão candidata, CT45 e desempenho operacional | Aprovado. CT45 passou com falha simulada. As seis operações ficaram dentro dos limites, com mediana de 2.042 ms para a gravação com clima e de 1.057 ms para CT44 | [Candidata](https://github.com/purpleaither/TCC2/actions/runs/46333463001) |
+| Auditoria complementar, CI-08 a CI-15 | Lighthouse mobile e desktop, acessibilidade autenticada, rotas simuladas, privacidade, ZAP e cabeçalhos passaram na tentativa 1. A gravação com clima ficou bloqueada por seis respostas HTTP 504 em três rodadas. As outras cinco operações passaram. Reteste em andamento | [Auditoria - tentativa 1](https://github.com/purpleaither/TCC2/actions/runs/46333462939/attempts/1) · [Auditoria - reteste](https://github.com/purpleaither/TCC2/actions/runs/46333462939/attempts/2) |
+| CT22 e CT46 real | Não executado em 30/11/2026. Reteste real como última etapa técnica antes da publicação, após confirmação da renovação. CT39 e CT45 usam simulação | [MVP](https://github.com/purpleaither/TCC2/actions/runs/46333462931) · [Candidata](https://github.com/purpleaither/TCC2/actions/runs/46333463001) |
+| IM | Ignorado | Fora do escopo |
+
+A execução do treino adaptativo continua condicionada à configuração prévia do fisioterapeuta. O guia de parques e as condições ambientais são verificados no escopo das asserções automatizadas. Os cenários locais de diário, sessão, acessibilidade e navegação passaram em Chromium 145.0.7632.6 e Firefox 146.0.1, com dados fictícios. A repetição local de ID-FIC-01 foi interrompida por falta de espaço no armazenamento de imagens Docker. Os workflows remotos completaram a validação nos dois bancos. A verificação de produção permanece após publicação.
+
+A homologação integral aguarda o reteste da auditoria complementar e os casos reais da ExerciseBank. O teste pós-publicação permanece condicionado à implantação autorizada.
