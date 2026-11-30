@@ -12,7 +12,7 @@ on:
         options:
           - celular
           - horizontal
-        default: celular
+        default: horizontal
       canva:
         description: 'Enviar cada MP4 verificado ao Canva quando autorizado'
         type: boolean
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   gravar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: demonstracao
