@@ -129,22 +129,37 @@ function navigate(page) {
   window.scrollTo(0,0);
 }
 
+async function conectarSupabase(){
+  const response=await fetch("/api/database-config",{cache:"no-store"});
+  const config=await response.json();
+  if(!response.ok||!config.configured)throw Error("Conexão indisponível");
+  const storageKey="sb-"+new URL(config.url).hostname.split(".")[0]+"-auth-token";
+  const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  supabase=createClient(config.url,config.publishableKey,{
+    auth:{storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
+  });
+  supabase.auth.onAuthStateChange((event)=>{
+    if(event==="SIGNED_OUT"&&isAuthenticated())reset();
+  });
+}
+
 async function login() {
-  if(!loginReady || busy || !supabase) return;
+  if(!loginReady || busy) return;
   const email=$("loginEmail").value.trim();
   const password=$("loginSenha").value;
   busy=true;
   $("loginSubmit").disabled=true;
   text("loginStatus", "");
   $("authFlash").hidden=true;
+  $("loginContent").hidden=true;
+  $("loginLoading").hidden=false;
+  $("loginLoadingTitle").focus();
   let signedIn=false;
   try {
+    if(!supabase)await conectarSupabase();
     result(await supabase.auth.signInWithPassword({email,password}));
     signedIn=true;
     $("loginSenha").value="";
-    $("loginContent").hidden=true;
-    $("loginLoading").hidden=false;
-    $("loginLoadingTitle").focus();
     await openSession();
     if(user) sessaoAtiva.iniciar(user.id,true);
   } catch(err) {
@@ -152,9 +167,11 @@ async function login() {
       reset();
       await supabase.auth.signOut({scope:"local"}).catch(()=>{});
     }
-    text("loginStatus", signedIn
-      ? "Não foi possível carregar sua conta. Tente novamente."
-      : "Não foi possível entrar. Verifique seu e-mail e sua senha.");
+    text("loginStatus", !supabase
+      ? "Não foi possível conectar ao serviço. Tente novamente mais tarde."
+      : signedIn
+        ? "Não foi possível carregar sua conta. Tente novamente."
+        : "Não foi possível entrar. Verifique seu e-mail e sua senha.");
   } finally {
     busy=false;
     $("loginSubmit").disabled=!loginReady;
@@ -1614,12 +1631,11 @@ async function saveSymptoms(){
     activity_level: levels[atividadeAtual] ?? null
   };
   try {
-    const [climaResposta, arResposta] = await Promise.allSettled([
-      weatherColumnsAvailable ? obterClimaLocal() : null,
-      weatherColumnsAvailable && (environmentalColumnsAvailable||extrasAmbienteDisponiveis) ? obterQualidadeAr() : null
-    ]);
-    const clima=climaResposta.status==="fulfilled"?climaResposta.value:null;
-    const ar=clima && arResposta.status==="fulfilled"?arResposta.value:null;
+    const consultaClima = weatherColumnsAvailable ? obterClimaLocal().catch(()=>null) : null;
+    const consultaAr = weatherColumnsAvailable && (environmentalColumnsAvailable||extrasAmbienteDisponiveis)
+      ? obterQualidadeAr().catch(()=>null) : null;
+    const clima = await consultaClima;
+    const ar = clima ? await consultaAr : null;
     if (user !== paciente) return;
     const associarClima = clima && weatherColumnsAvailable;
     const dadosDoRegistro={...registro};
@@ -2165,22 +2181,11 @@ async function init(){
     }
   });
   try{
-    const response=await fetch("/api/database-config",{cache:"no-store"});
-    const config=await response.json();
-    if(!response.ok||!config.configured)throw Error("Conexão indisponível");
-    const storageKey="sb-"+new URL(config.url).hostname.split(".")[0]+"-auth-token";
-    const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
-    supabase=createClient(config.url,config.publishableKey,{
-      auth:{storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
-    });
-  }catch(err){
-    text("loginStatus","Não foi possível conectar ao serviço. Tente novamente mais tarde.");
-    $("loginLoading").hidden=true;
-    $("loginContent").hidden=false;
-    return;
-  }
-
-  try{
+    if(!$("loginContent").hidden){
+      text("loginStatus","Entre com uma conta de teste cadastrada.");
+      return;
+    }
+    await conectarSupabase();
     const session=result(await supabase.auth.getSession()).session;
     if(!session){
       text("loginStatus","Entre com uma conta de teste cadastrada.");
@@ -2194,16 +2199,15 @@ async function init(){
     }
   }catch(err){
     if(isAuthenticated())reset();
-    text("loginStatus","Não foi possível restaurar sua sessão. Você pode entrar novamente.");
+    text("loginStatus",supabase ? "Não foi possível restaurar sua sessão. Você pode entrar novamente."
+      : "Não foi possível conectar ao serviço. Tente novamente mais tarde.");
   }finally{
     loginReady=true;
     $("loginSubmit").disabled=false;
     $("loginLoading").hidden=true;
     $("loginContent").hidden=false;
   }
-  supabase.auth.onAuthStateChange((event)=>{
-    if(event==="SIGNED_OUT"&&isAuthenticated())reset();
-  });
+
 }
 
 
