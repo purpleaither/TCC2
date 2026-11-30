@@ -5,6 +5,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      exercisebank_real:
+        description: "Executar reteste real após confirmação da renovação da franquia"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,6 +42,7 @@ jobs:
     env:
       TCC_BASE_URL: http://127.0.0.1:8766/
       TCC_EVIDENCIAS: test-results/candidata
+      TCC_EXERCISEBANK_ADIADA: ${{ github.ref == 'refs/heads/correcoes-regressao' && !inputs.exercisebank_real && '1' || '0' }}
       CHROME_PATH: /usr/bin/google-chrome
       NODE_PATH: ${{ github.workspace }}/tests/auditoria/node_modules
     steps:
@@ -52,8 +58,8 @@ jobs:
       - name: Preparar checkout e servidor candidato
         id: preparar
         env:
-          EXERCISEBANK_API_KEY: ${{ secrets.EXERCISEBANK_API_KEY }}
-          EB_KEY: ${{ secrets.EB_KEY }}
+          EXERCISEBANK_API_KEY: ${{ (github.ref != 'refs/heads/correcoes-regressao' || inputs.exercisebank_real) && secrets.EXERCISEBANK_API_KEY || '' }}
+          EB_KEY: ${{ (github.ref != 'refs/heads/correcoes-regressao' || inputs.exercisebank_real) && secrets.EB_KEY || '' }}
         run: |
           mkdir -p "$TCC_EVIDENCIAS"
           git rev-parse HEAD > "$TCC_EVIDENCIAS/commit.txt"
@@ -66,10 +72,13 @@ jobs:
             curl --fail --silent "${TCC_BASE_URL}${arquivo}" -o /tmp/tcc-arquivo
             cmp "$arquivo" /tmp/tcc-arquivo
           done
-          if [ -n "${EXERCISEBANK_API_KEY:-${EB_KEY:-}}" ]; then
+          if [ "$TCC_EXERCISEBANK_ADIADA" = 1 ]; then
+            echo 'ExerciseBank real não executada: reteste adiado' > "$TCC_EVIDENCIAS/dependencias.txt"
+          elif [ -n "${EXERCISEBANK_API_KEY:-${EB_KEY:-}}" ]; then
             echo 'ExerciseBank configurada' > "$TCC_EVIDENCIAS/dependencias.txt"
           else
             echo 'ExerciseBank sem chave no runner' > "$TCC_EVIDENCIAS/dependencias.txt"
+            if [ "${{ inputs.exercisebank_real }}" = true ]; then exit 1; fi
           fi
       - name: Reteste axe-core autenticado e Lighthouse por estado
         if: steps.preparar.outcome == 'success'
@@ -88,6 +97,9 @@ jobs:
           TCC_TEMA=escuro TCC_SNAPSHOT=desktop node tests/auditoria/autenticada.mjs || falhou=1
           node tests/auditoria/preferencias.mjs || falhou=1
           exit "$falhou"
+      - name: Reteste real da autorização de mídia para pacientes fictícios
+        if: always() && !cancelled() && steps.preparar.outcome == 'success' && github.ref == 'refs/heads/correcoes-regressao' && inputs.exercisebank_real
+        run: node tests/exercisebank-autorizacao-real.mjs
       - name: Regressão CI-01 a CI-07 e falha simulada de clima
         if: always() && !cancelled() && steps.preparar.outcome == 'success'
         env:

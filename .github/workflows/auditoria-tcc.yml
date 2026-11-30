@@ -41,8 +41,8 @@ jobs:
       - name: Preparar rotas e aplicação da branch candidata
         if: github.ref == 'refs/heads/correcoes-regressao'
         env:
-          EXERCISEBANK_API_KEY: ${{ secrets.EXERCISEBANK_API_KEY }}
-          EB_KEY: ${{ secrets.EB_KEY }}
+          EXERCISEBANK_API_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EXERCISEBANK_API_KEY || '' }}
+          EB_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EB_KEY || '' }}
         run: |
           node tests/auditoria/candidata.mjs > /tmp/tcc-auditoria-candidata.log 2>&1 &
           url=http://127.0.0.1:8766/

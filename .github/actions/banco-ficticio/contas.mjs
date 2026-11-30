@@ -56,5 +56,5 @@ const sql = `
   insert into public.workout_sessions (patient_id,completed_at,exercises)
     values ('${paciente}',now()-interval '1 day','[{"exercise_name":"Exercício fictício de referência"}]');
 `;
-execFileSync('docker', ['exec', '-i', 'supabase_db_tcc-regressao', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], { input: sql });
+execFileSync('docker', ['exec', '-i', process.env.TCC_CONTAINER_BANCO, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], { input: sql });
 await appendFile(process.env.GITHUB_ENV, Object.entries(env).map(([k,v]) => k + '=' + v + '\n').join(''));

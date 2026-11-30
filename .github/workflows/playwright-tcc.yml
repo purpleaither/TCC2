@@ -15,6 +15,8 @@ jobs:
     name: Verificação automatizada - Playwright
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      TCC_EXERCISEBANK_ADIADA: ${{ github.ref == 'refs/heads/correcoes-regressao' && '1' || '0' }}
     permissions:
       contents: read
     steps:
@@ -54,8 +56,8 @@ jobs:
         if: github.ref == 'refs/heads/regras-treino-diario' || github.ref == 'refs/heads/correcoes-regressao'
         id: candidata
         env:
-          EXERCISEBANK_API_KEY: ${{ secrets.EXERCISEBANK_API_KEY }}
-          EB_KEY: ${{ secrets.EB_KEY }}
+          EXERCISEBANK_API_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EXERCISEBANK_API_KEY || '' }}
+          EB_KEY: ${{ github.ref != 'refs/heads/correcoes-regressao' && secrets.EB_KEY || '' }}
         run: |
           mkdir -p test-results
           node tests/auditoria/candidata.mjs > /tmp/tcc-candidata.log 2>&1 &

@@ -26,6 +26,12 @@ export async function verificarBiblioteca(pagina, casos) {
   } finally {
     await pagina.unroute(rota, simular);
   }
+  if (process.env.TCC_EXERCISEBANK_ADIADA === '1') {
+    for (const id of ['CT46-catalogo-real', 'CT46-nomenclatura', 'CT46-pesquisa-filtros', 'CT46-video']) {
+      casos.push({ id, estado: 'não executado', motivo: 'Reteste real da ExerciseBank adiado' });
+    }
+    return;
+  }
   let ponte;
   let origem = 'candidata';
   try {

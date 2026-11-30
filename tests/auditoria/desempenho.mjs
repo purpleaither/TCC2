@@ -38,6 +38,13 @@ for (let rodada = 1; rodada <= 3; rodada++) {
     }
     const bruto = JSON.parse(await readFile('test-results/' + arquivo + '.json', 'utf8'));
     const report = bruto.report ?? (Array.isArray(bruto) ? bruto : []);
+    if (script === 'sintomas-clima') {
+      const integracao = report.find(x => x.id === (falha ? 'CT44-falha-clima' : 'CT26'));
+      const rede = (bruto.network ?? []).filter(x =>
+        ['/api/weather', '/api/air-quality'].includes(x.endpoint) && (x.status || x.error));
+      console.log(JSON.stringify({ rodada, arquivo, integracao: integracao?.status ?? 'sem resultado', rede }));
+      await writeFile(pasta + '/rodada-' + rodada + '-' + arquivo + '.json', JSON.stringify(bruto, null, 2));
+    }
     const caso = report.find(x => x.id === id && x.status === 'passed');
     const integracaoValida = indice !== 2 && indice !== 3 ||
       report.some(x => x.id === (falha ? 'CT44-falha-clima' : 'CT26') && x.status === 'passed');

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-pasta="$RUNNER_TEMP/tcc-regressao"
+projeto="${TCC_PROJETO_LOCAL:-tcc-regressao}"
+pasta="$RUNNER_TEMP/$projeto"
 mkdir -p "$pasta"
 supabase init --workdir "$pasta"
 supabase start --workdir "$pasta"   -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
 
-banco=supabase_db_tcc-regressao
+export TCC_CONTAINER_BANCO="supabase_db_$projeto"
 migracoes=(
   schema.sql
   2026-11-12_weather.sql
@@ -24,10 +25,10 @@ migracoes=(
   20261129235000_salvamento_atomico_planos.sql
 )
 for arquivo in "${migracoes[@]}"; do
-  docker exec -i "$banco" psql -U postgres -v ON_ERROR_STOP=1 < "database/$arquivo"
+  docker exec -i "$TCC_CONTAINER_BANCO" psql -U postgres -v ON_ERROR_STOP=1 < "database/$arquivo"
 done
 
 export TCC_BANCO_LOCAL
 TCC_BANCO_LOCAL="$(supabase status --workdir "$pasta" -o json)"
 node .github/actions/banco-ficticio/contas.mjs
-docker exec "$banco" psql -U postgres -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
+docker exec "$TCC_CONTAINER_BANCO" psql -U postgres -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
