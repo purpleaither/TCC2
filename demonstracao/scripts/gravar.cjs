@@ -49,7 +49,7 @@ async function preparar(browser, cena) {
     await f.entrar(pagina, perfil);
     return { contexto, pagina };
   }
-  if (cena.perfil === 'publico') return estado;
+  if (cena.perfil === 'publico' || cena.perfil === 'texto') return estado;
   try {
     const principal = await conta(cena.perfil);
     const precisaVinculo = ['profissional', 'plano', 'manual', 'biblioteca', 'treino',
@@ -84,6 +84,9 @@ async function preparar(browser, cena) {
 async function demonstrar(p, cena, estado) {
   const { clicar, botao, menu, selecionar } = f;
   switch (cena.id) {
+    case 'finalidade':
+      await pausa(9000);
+      break;
     case 'acesso':
       await p.locator('#loginEmail').hover();
       await pausa(1500);
@@ -149,7 +152,14 @@ async function gravar(browser, cena, diretorio) {
     if (!pagina) {
       contexto = await abrirContexto(browser);
       pagina = await contexto.newPage();
-      await f.abrir(pagina);
+      if (cena.perfil === 'texto') {
+        await pagina.setContent(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>
+          *{box-sizing:border-box}body{margin:0;background:#f3f8f4;color:#003366;font-family:Arial,sans-serif;height:100vh;display:flex;align-items:center;justify-content:center}
+          main{width:88%;padding:7vw 6vw;border-top:12px solid #006633;background:#fff;box-shadow:0 8px 30px #00336620}h1{font-size:clamp(30px,6vw,58px);line-height:1.08;margin:0 0 8vw;font-weight:700}p{font-size:clamp(22px,4.5vw,42px);line-height:1.35;margin:0;color:#173d38}
+        </style></head><body><main><h1>${cena.titulo}</h1><p>${cena.texto}</p></main></body></html>`, { waitUntil: 'load' });
+      } else {
+        await f.abrir(pagina);
+      }
     }
     await pagina.evaluate(() => document.fonts.ready.then(() => undefined));
     await pagina.screencast.start({ path: origem, size: config.viewport, fps: 30 });

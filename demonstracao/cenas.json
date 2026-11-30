@@ -1,6 +1,6 @@
 [
   {"id":"capa","segundos":12,"titulo":"Autonomia em Movimento","texto":"Demonstração do MVP\nTrabalho de Conclusão de Curso II · Fisioterapia\nUniversidade de Brasília"},
-  {"id":"finalidade","segundos":16,"titulo":"Continuidade do cuidado fisioterapêutico","texto":"O MVP reúne exercícios prescritos, diário de sintomas e acompanhamento entre atendimentos. A demonstração usa contas e dados fictícios."},
+  {"id":"finalidade","segundos":16,"titulo":"Continuidade do cuidado fisioterapêutico","texto":"O MVP reúne exercícios prescritos, diário de sintomas e acompanhamento entre atendimentos. A demonstração usa contas e dados fictícios.","perfil":"texto"},
   {"id":"acesso","segundos":12,"titulo":"Acesso à plataforma","texto":"A autenticação direciona cada conta ao seu perfil de acesso. As credenciais ficam fora da gravação.","perfil":"publico"},
   {"id":"profissional","segundos":18,"titulo":"Painel do fisioterapeuta","texto":"O profissional seleciona um paciente já vinculado e acessa seus planos, registros e regras personalizadas.","perfil":"FISIO"},
   {"id":"plano","segundos":32,"titulo":"Plano terapêutico individualizado","texto":"O fisioterapeuta define as orientações e os parâmetros de cada exercício do plano.","perfil":"FISIO"},
