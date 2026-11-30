@@ -73,7 +73,9 @@ async function preparar(browser, cena) {
       }
     }
     if (cena.id === 'clima' || cena.id === 'acompanhamento') await f.diario(paciente.pagina);
-    estado.storageState = await principal.contexto.storageState();
+    estado.pagina = principal.pagina;
+    if (cena.perfil === 'FISIO') estado.limparPlano = titulo =>
+      f.excluirPlano(principal.pagina, titulo, estado.nome);
     return estado;
   } catch (erro) {
     try { await estado.limpar?.(); } finally { await estado.fechar(); }
@@ -107,18 +109,7 @@ async function demonstrar(p, cena, estado) {
       }
       await f.manual(p, cena.id === 'manual');
       if (cena.id === 'plano') {
-        const limpeza = await p.context().browser().newContext({
-          ...config.context, storageState: estado.storageState,
-        });
-        const paginaLimpeza = await limpeza.newPage();
-        estado.limpar = async () => {
-          try {
-            await paginaLimpeza.goto(config.url);
-            await f.excluirPlano(paginaLimpeza, titulo, estado.nome);
-          } finally {
-            await limpeza.close();
-          }
-        };
+        estado.limpar = () => estado.limparPlano(titulo);
         await f.salvarPlano(p, titulo);
       }
       break;
@@ -154,35 +145,29 @@ async function gravar(browser, cena, diretorio) {
   const estado = await preparar(browser, cena);
   let contexto;
   const destino = path.join(saida, 'clipes', cena.clipe);
+  const origem = path.join(diretorio, cena.id + '.webm');
   try {
-    contexto = await abrirContexto(browser, {
-      storageState: estado.storageState,
-      recordVideo: { dir: diretorio, size: config.viewport },
-    });
-    const comeco = performance.now();
-    const pagina = await contexto.newPage();
-    const video = pagina.video();
-    if (cena.perfil === 'publico') {
+    let pagina = estado.pagina;
+    if (!pagina) {
+      contexto = await abrirContexto(browser);
+      pagina = await contexto.newPage();
       await f.abrir(pagina);
-    } else {
-      await pagina.goto(config.url, { waitUntil: 'load' });
-      const inicio = cena.perfil === 'FISIO' ? 'profissional' : 'inicio';
-      await pagina.locator('#page-' + inicio + '.active').waitFor();
-      await pagina.evaluate(() => document.fonts.ready.then(() => undefined));
     }
-    const corte = (performance.now() - comeco) / 1000;
-    await pausa(1600);
-    await demonstrar(pagina, cena, estado);
-    const restante = cena.segundos * 1000 - (performance.now() - comeco - corte * 1000);
-    await pausa(Math.max(3000, restante));
-    const origem = await video.path();
-    await contexto.close();
-    contexto = null;
-    const dados = converter(origem, destino, corte, cena.segundos - 2);
+    await pagina.evaluate(() => document.fonts.ready.then(() => undefined));
+    await pagina.screencast.start({ path: origem, size: config.resolucao, fps: 30 });
+    const comeco = performance.now();
+    try {
+      await pausa(1600);
+      await demonstrar(pagina, cena, estado);
+      await pausa(Math.max(3000, cena.segundos * 1000 - (performance.now() - comeco)));
+    } finally {
+      await pagina.screencast.stop();
+    }
+    const dados = converter(origem, destino, config.resolucao, cena.segundos - 2);
     return { dados, destino };
   } finally {
     try {
-      if (contexto) await contexto.close();
+      await contexto?.close();
       await estado.limpar?.();
     } finally {
       await estado.fechar();
@@ -201,7 +186,8 @@ async function executar() {
   await mkdir(path.join(saida, 'clipes'), { recursive: true });
   const arquivoBase = path.join(saida, 'base-editavel-canva.pptx');
   await gerar(cenas, arquivoBase);
-  const manifesto = { plataforma: config.url, duracaoPrevistaSegundos: cenas.reduce((soma, cena) => soma + cena.segundos, 0),
+  const manifesto = { plataforma: config.url, formato: config.celular ? 'celular' : 'horizontal',
+    resolucao: config.resolucao, duracaoPrevistaSegundos: cenas.reduce((soma, cena) => soma + cena.segundos, 0),
     cenas, canva: { status: 'aguardando autorização' } };
   const salvarManifesto = () => writeFile(path.join(saida, 'manifesto.json'), JSON.stringify(manifesto, null, 2) + '\n');
   await salvarManifesto();
@@ -214,10 +200,12 @@ async function executar() {
     browser = await chromium.launch(config.launch);
     for (const cena of selecionadas) {
       try {
+        await rm(path.join(saida, 'clipes', cena.clipe), { force: true });
         const { dados, destino } = await gravar(browser, cena, brutos);
         cena.estado = 'verificada';
         cena.arquivo = dados;
-        await relatar(cena.clipe + ' concluído · ' + dados.segundos + ' s · 1080p, H.264, 30 FPS, sem áudio.');
+        await relatar(cena.clipe + ' concluído · ' + dados.segundos + ' s · ' + dados.largura + ' × ' +
+          dados.altura + ', H.264, 30 FPS, sem áudio.');
         if (modoCanva && process.env.CANVA_ACCESS_TOKEN) {
           try {
             cena.canva = await canva.clipe(destino);

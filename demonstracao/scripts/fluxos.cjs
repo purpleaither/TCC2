@@ -26,9 +26,13 @@ async function entrar(pagina, perfil) {
 const botao = (pagina, nome) => pagina.getByRole('button', { name: nome, exact: true });
 async function clicar(alvo, intervalo = 850) {
   await alvo.scrollIntoViewIfNeeded();
-  await alvo.hover();
-  await pausa(260);
-  await alvo.click();
+  if (config.celular) {
+    await alvo.tap();
+  } else {
+    await alvo.hover();
+    await pausa(260);
+    await alvo.click();
+  }
   await pausa(intervalo);
 }
 
@@ -74,7 +78,7 @@ async function editor(pagina, nome, titulo, gravando) {
 async function manual(pagina, gravando) {
   await clicar(botao(pagina, 'Adicionar manualmente'));
   const dialogo = pagina.locator('#exerciseConfigDialog');
-  const campos = { customName: exercicio, series: '2', repetitions: '8', frequency: '2 vezes por semana' };
+  const campos = { customName: exercicio, series: '2', duration: '5 minutos', repetitions: '8', frequency: '2 vezes por semana' };
   for (const [nome, valor] of Object.entries(campos)) {
     const campo = dialogo.locator('[name="' + nome + '"]');
     if (gravando) await digitar(campo, valor);

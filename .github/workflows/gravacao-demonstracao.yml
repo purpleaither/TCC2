@@ -6,10 +6,17 @@ on:
         description: 'IDs separados por vírgula, ou todas'
         type: string
         default: todas
+      formato:
+        description: 'Enquadramento da gravação'
+        type: choice
+        options:
+          - celular
+          - horizontal
+        default: celular
       canva:
         description: 'Enviar cada MP4 verificado ao Canva quando autorizado'
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -43,6 +50,7 @@ jobs:
       - name: Gravar, verificar e enviar clipes autorizados
         env:
           DEMO_CENAS: ${{ inputs.cenas }}
+          DEMO_FORMATO: ${{ inputs.formato }}
           DEMO_CANVA: ${{ inputs.canva }}
           TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
           TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}

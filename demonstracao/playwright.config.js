@@ -1,8 +1,13 @@
 'use strict';
 
+const celular = process.env.DEMO_FORMATO !== 'horizontal';
+const viewport = celular ? { width: 432, height: 768 } : { width: 1920, height: 1080 };
+const resolucao = celular ? { width: 1080, height: 1920 } : viewport;
+
 module.exports = {
   url: 'https://tcc2-lime.vercel.app/',
-  viewport: { width: 1920, height: 1080 },
+  celular,
+  resolucao,
   launch: {
     headless: true,
     executablePath: process.env.DEMO_CHROMIUM || undefined,
@@ -11,7 +16,9 @@ module.exports = {
   context: {
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
-    viewport: { width: 1920, height: 1080 },
-    deviceScaleFactor: 1,
+    viewport,
+    deviceScaleFactor: celular ? 2.5 : 1,
+    isMobile: celular,
+    hasTouch: celular,
   },
 };

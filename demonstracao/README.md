@@ -1,12 +1,14 @@
 # Gravação demonstrativa do TCC II
 
-O fluxo consiste em gravar a aplicação publicada, testar a integridade de cada MP4, disponibilizar os arquivos e enviar cada clipe verificado ao Canva quando a conta estiver autorizada. A composição usa uma base PPTX editável, o manifesto e os clipes individuais. Consulte o [roteiro](roteiro.md), o [storyboard](storyboard.md) e a [auditoria](auditoria.md).
+O formato padrão dos clipes é vertical, com interface de celular. O fluxo consiste em gravar a aplicação publicada, testar a integridade de cada MP4, disponibilizar os arquivos e enviar cada clipe verificado ao Canva quando a conta estiver autorizada. A composição usa uma base PPTX editável, o manifesto e os clipes individuais. Consulte o [roteiro](roteiro.md), o [storyboard](storyboard.md) e a [auditoria](auditoria.md).
 
 ## Gravar ou regravar
 
 Em **Actions → Gravação demonstrativa do TCC II → Run workflow**, preencha `cenas` com `todas` ou com os IDs separados por vírgulas, por exemplo `biblioteca,diario`. O resumo informa a conclusão de cada clipe. Em **Artifacts**, baixe o pacote da execução. As páginas de texto são geradas em toda execução, sem gravação.
 
-O workflow usa os secrets existentes `TEST_FISIO_EMAIL`, `TEST_FISIO_PASSWORD`, `TEST_PACIENTE_EMAIL` e `TEST_PACIENTE_PASSWORD`. Devem apontar exclusivamente para contas fictícias e vinculadas entre si, com dados fictícios e diário musculoesquelético. O profissional pode selecionar apenas o vínculo identificado pelo nome exato da conta de paciente. A leitura e gravação ocorrem pela interface da aplicação publicada. As credenciais são preenchidas antes de abrir o contexto gravado. Sessões de autenticação ficam em memória. WebMs intermediários são descartados. O repositório é público e o artefato deve conter exclusivamente dados fictícios.
+Use o campo `formato` para escolher entre celular (1080 × 1920) e horizontal (1920 × 1080). Para gravar somente os MP4, deixe a opção Canva desativada. A base PPTX permanece horizontal e serve à montagem original.
+
+O workflow usa os secrets existentes `TEST_FISIO_EMAIL`, `TEST_FISIO_PASSWORD`, `TEST_PACIENTE_EMAIL` e `TEST_PACIENTE_PASSWORD`. Devem apontar exclusivamente para contas fictícias e vinculadas entre si, com dados fictícios e diário musculoesquelético. O profissional pode selecionar apenas o vínculo identificado pelo nome exato da conta de paciente. A leitura e gravação ocorrem pela interface da aplicação publicada. As credenciais são preenchidas antes de iniciar a gravação. A captura começa com a sessão autenticada na própria página. WebMs intermediários são descartados. O repositório é público e o artefato deve conter exclusivamente dados fictícios.
 
 Planos temporários têm o prefixo `Mobilidade domiciliar · Demonstração` e são excluídos pela interface ao fim. Um cancelamento abrupto pode deixar um plano temporário. Sessões concluídas e registros do diário permanecem na conta fictícia, conforme o fluxo implementado pela aplicação. Evite executar outras verificações que escrevam nos mesmos perfis enquanto a gravação estiver ativa.
 
@@ -21,7 +23,7 @@ npm run gravar -- acesso
 npm run gravar -- biblioteca,diario
 ```
 
-A captura é 1920 × 1080. O Playwright gera WebM e o FFmpeg padroniza a entrega em H.264, 30 FPS e sem trilhas de áudio. O FFprobe inspeciona as propriedades e o FFmpeg decodifica integralmente o MP4 para verificar integridade. A verificação visual deve considerar que a captura original do Playwright pode ter cadência inferior aos 30 FPS do arquivo normalizado.
+O Playwright gera WebM e o FFmpeg padroniza a entrega em H.264, 30 FPS e sem trilhas de áudio. O FFprobe inspeciona as propriedades e o FFmpeg decodifica integralmente o MP4 para verificar integridade. A verificação visual deve considerar que a captura original do Playwright pode ter cadência inferior aos 30 FPS do arquivo normalizado.
 
 ## Montagem no Canva
 
