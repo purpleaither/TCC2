@@ -87,13 +87,36 @@ async function demonstrar(p, cena, estado) {
     case 'finalidade':
       await pausa(9000);
       break;
-    case 'acesso':
+    case 'acesso': {
+      const email = process.env.TEST_PACIENTE_EMAIL;
+      const senha = process.env.TEST_PACIENTE_PASSWORD;
+      if (!email || !senha) throw Error('Credenciais fictícias ausentes');
       await p.locator('#loginEmail').hover();
-      await pausa(1500);
-      await p.locator('#loginSenha').hover();
       await pausa(1200);
+      await p.locator('#loginSenha').hover();
+      await pausa(1000);
+      await p.evaluate(() => {
+        for (const id of ['loginEmail', 'loginSenha']) {
+          const input = document.getElementById(id);
+          input.style.setProperty('color', 'transparent', 'important');
+          input.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+          input.style.setProperty('caret-color', 'transparent', 'important');
+          input.placeholder = '';
+        }
+      });
+      await p.locator('#loginEmail').fill(email);
+      await p.locator('#loginSenha').fill(senha);
       await p.locator('#loginSubmit').hover();
+      await pausa(650);
+      await p.route(url => url.pathname.endsWith('/auth/v1/token') && url.searchParams.get('grant_type') === 'password', async route => {
+        await pausa(2200);
+        await route.continue();
+      });
+      await p.locator('#loginSubmit').click();
+      await p.locator('#page-inicio.active').waitFor();
+      await pausa(2800);
       break;
+    }
     case 'profissional':
       await selecionar(p, '#pacienteProf', estado.nome);
       await p.locator('#acoesPacienteProf').waitFor();
@@ -262,3 +285,4 @@ executar().catch(erro => {
   if (erro.message.startsWith('Seleção inválida')) console.error(erro.message);
   process.exitCode = 1;
 });
+
