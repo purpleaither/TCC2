@@ -8,6 +8,7 @@ module.exports = {
   url: 'https://tcc2-lime.vercel.app/',
   celular,
   resolucao,
+  viewport,
   launch: {
     headless: true,
     executablePath: process.env.DEMO_CHROMIUM || undefined,

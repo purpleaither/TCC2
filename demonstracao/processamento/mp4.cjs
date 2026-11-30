@@ -8,7 +8,9 @@ function converter(origem, destino, resolucao, minimo) {
   const temporario = destino + '.parcial.mp4';
   try {
     executar('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', origem,
-      '-map', '0:v:0', '-an', '-sn', '-dn', '-vf', 'fps=30,setsar=1', '-c:v', 'libx264',
+      '-map', '0:v:0', '-an', '-sn', '-dn', '-vf',
+      'scale=' + resolucao.width + ':' + resolucao.height + ':flags=lanczos,fps=30,setsar=1',
+      '-c:v', 'libx264',
       '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-threads', '4',
       '-movflags', '+faststart', temporario]);
     const { streams, format } = JSON.parse(executar('ffprobe', [

@@ -66,11 +66,9 @@ async function preparar(browser, cena) {
       await f.manual(prof.pagina, false);
       estado.limpar = () => f.excluirPlano(prof.pagina, estado.titulo, estado.nome);
       await f.salvarPlano(prof.pagina, estado.titulo);
-      if (cena.id === 'historico') {
-        await paciente.pagina.reload();
-        await paciente.pagina.locator('#page-inicio.active').waitFor();
-        await f.treino(paciente.pagina);
-      }
+      await paciente.pagina.reload();
+      await paciente.pagina.locator('#page-inicio.active').waitFor();
+      if (cena.id === 'historico') await f.treino(paciente.pagina);
     }
     if (cena.id === 'clima' || cena.id === 'acompanhamento') await f.diario(paciente.pagina);
     estado.pagina = principal.pagina;
@@ -127,7 +125,7 @@ async function demonstrar(p, cena, estado) {
       break;
     case 'clima':
     case 'historico':
-      await f.historico(p, cena.id === 'clima');
+      await f.historico(p, cena.id === 'clima', estado.titulo);
       break;
     case 'acompanhamento':
       await menu(p, 'Registros dos pacientes', 'registros-prof');
@@ -154,7 +152,7 @@ async function gravar(browser, cena, diretorio) {
       await f.abrir(pagina);
     }
     await pagina.evaluate(() => document.fonts.ready.then(() => undefined));
-    await pagina.screencast.start({ path: origem, size: config.resolucao, fps: 30 });
+    await pagina.screencast.start({ path: origem, size: config.viewport, fps: 30 });
     const comeco = performance.now();
     try {
       await pausa(1600);

@@ -185,19 +185,21 @@ async function treino(pagina) {
   await concluir.filter({ hasText: '✓' }).waitFor();
 }
 
-async function historico(pagina, sintomas) {
+async function historico(pagina, sintomas, titulo) {
   await menu(pagina, 'Meu histórico', 'historico');
   if (sintomas) await clicar(pagina.locator('#historicoSintomasBtn'));
   const dia = await pagina.evaluate(() => new Date().getDate());
   const nome = (sintomas ? 'Ver sintomas do dia ' : 'Ver atividades do dia ') + dia;
-  await clicar(botao(pagina.locator('#heatmapGrid'), nome));
+  const calendario = pagina.locator(sintomas ? '#heatmapGrid' : '#calendarioAtividades');
+  await clicar(botao(calendario, nome));
   await pagina.locator('#climaSheet.open').waitFor();
   if (sintomas) {
     const secao = pagina.locator('#sheetAmbiente');
     const visivel = secao.filter({ visible: true }).first();
     if (await visivel.count()) await visivel.scrollIntoViewIfNeeded();
   } else {
-    await pagina.locator('#sheetWorkoutHistory .workout-history-exercise').first().waitFor();
+    const sessao = pagina.locator('#sheetWorkoutHistory .workout-history-exercise').filter({ hasText: titulo });
+    await sessao.first().scrollIntoViewIfNeeded();
   }
 }
 
