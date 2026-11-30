@@ -81,7 +81,7 @@ async function preparar(browser, cena) {
   }
 }
 
-async function demonstrar(p, cena, estado) {
+async function demonstrar(p, cena, estado, diretorio) {
   const { clicar, botao, menu, selecionar } = f;
   switch (cena.id) {
     case 'finalidade':
@@ -190,6 +190,40 @@ async function demonstrar(p, cena, estado) {
       await dialogo.locator('[data-trajeto-instrucao]').scrollIntoViewIfNeeded();
       await pausa(5200);
       if ((await iniciar.innerText()).includes('Encerrar')) await clicar(iniciar, 1200);
+      const evidencia = [];
+      await atalhos.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      await pausa(1400);
+      const parque = await seletor.locator('option:checked').innerText();
+      const destino = new URL(await google.getAttribute('href')).searchParams.get('destination');
+      if (!destino || destino !== new URL(await waze.getAttribute('href')).searchParams.get('ll')) {
+        throw Error('Google Maps e Waze divergem sobre o destino');
+      }
+      for (const [link, id, parametro] of [[google, 'google-maps', 'destination'], [waze, 'waze', 'll']]) {
+        const esperado = new URL(await link.getAttribute('href'));
+        const pedido = p.context().waitForEvent('request', {
+          predicate: request => {
+            const url = new URL(request.url());
+            return request.isNavigationRequest() && url.hostname === esperado.hostname &&
+              url.searchParams.get(parametro) === destino;
+          }, timeout: 18000
+        }).catch(() => null);
+        const janela = p.context().waitForEvent('page', { timeout: 18000 }).catch(() => null);
+        await clicar(link, 350);
+        const [paginaExterna, requisicao] = await Promise.all([janela, pedido]);
+        if (!paginaExterna || !requisicao) throw Error('A abertura do destino não foi observada: ' + id);
+        try {
+          await paginaExterna.waitForLoadState('domcontentloaded', { timeout: 12000 }).catch(() => {});
+          const webm = path.join(diretorio, id + '.webm');
+          await paginaExterna.screencast.start({ path: webm, size: config.viewport, fps: 30 });
+          try {
+            await pausa(7500);
+            evidencia.push({ parque, destino, servico: id, urlSolicitada: requisicao.url(),
+              urlAoGravar: paginaExterna.url(), titulo: await paginaExterna.title().catch(() => '') });
+          } finally { await paginaExterna.screencast.stop(); }
+          converter(webm, path.join(saida, 'clipes', id + '.mp4'), config.resolucao, 4);
+        } finally { await paginaExterna.close(); }
+      }
+      await writeFile(path.join(saida, 'destinos-parque.json'), JSON.stringify(evidencia, null, 2));
       await clicar(dialogo.getByRole('button', { name: 'Alterar localização', exact: true }), 1200);
       await clicar(dialogo.getByRole('button', { name: 'Fechar', exact: true }), 1600);
       break;
@@ -256,7 +290,7 @@ async function gravar(browser, cena, diretorio) {
     const comeco = performance.now();
     try {
       await pausa(1600);
-      await demonstrar(pagina, cena, estado);
+      await demonstrar(pagina, cena, estado, diretorio);
       await pausa(Math.max(3000, cena.segundos * 1000 - (performance.now() - comeco)));
     } finally {
       await pagina.screencast.stop();
