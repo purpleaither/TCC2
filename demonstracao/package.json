@@ -1,0 +1,14 @@
+{
+  "name": "demonstracao",
+  "version": "1.0.0",
+  "scripts": {
+    "gravar": "node scripts/gravar.cjs",
+    "base": "node scripts/gravar.cjs --base"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "playwright": "1.58.2",
+    "pptxgenjs": "4.0.1"
+  },
+  "private": true
+}
