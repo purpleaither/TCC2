@@ -24,3 +24,5 @@ Consultar [arquitetura](ARQUITETURA.md), [plano de verificação](PLANO_VERIFICA
 4. Após autorização para incorporar, atualizar a referência da `main` e conferir a resolução de diferenças. Preservar `.github/workflows/gravacao-demonstracao.yml` e `demonstracao/`. Conferir o SHA integrado.
 5. Publicar esse SHA na Vercel somente após validar a migração.
 6. Conferir correspondência dos arquivos públicos ao SHA integrado e executar a verificação pós-publicação com contas fictícias autorizadas. Registrar os resultados em [Pipeline de correções](PIPELINE_CORRECOES.md).
+
+No Supabase de produção, o SQL de `20261129235000_salvamento_atomico_planos.sql` já consta no histórico como `20261130013942`, sob o nome `salvamento_atomico_planos`. Use esse registro e a assinatura da RPC para confirmar a aplicação antes da publicação.

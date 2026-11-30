@@ -99,3 +99,9 @@ O relatório ZAP do SHA `ff861e2` emitiu cinco alertas médios. Quatro decorrem 
 A execução do treino adaptativo continua condicionada à configuração prévia do fisioterapeuta. O guia de parques e as condições ambientais são verificados no escopo das asserções automatizadas. Os cenários locais de diário, sessão, acessibilidade e navegação passaram em Chromium 145.0.7632.6 e Firefox 146.0.1, com dados fictícios. A repetição local de ID-FIC-01 foi interrompida por falta de espaço no armazenamento de imagens Docker. Os workflows remotos completaram a validação nos dois bancos. A verificação de produção permanece após publicação.
 
 A homologação integral aguarda a aprovação da série com clima na auditoria complementar e os casos reais da ExerciseBank. Nas duas tentativas do SHA `69e404e`, a rota meteorológica esgotou seu tempo limite no caminho até o provedor. A qualidade do ar respondeu HTTP 200 nas seis rodadas. A candidata do mesmo SHA aprovou as três medições. A causa exata da diferença entre os ambientes de execução segue indeterminada. O teste pós-publicação permanece condicionado à implantação autorizada.
+
+### Aplicação da migração em produção
+
+Em 30/11/2026, o Supabase de produção aplicou o SQL de `database/20261129235000_salvamento_atomico_planos.sql` e registrou `salvamento_atomico_planos` com a versão `20261130013942`. O catálogo confirmou `SECURITY INVOKER`, `search_path` vazio e execução concedida a `authenticated`, sem concessão a `anon` ou `PUBLIC`. Em uma transação somente leitura, `authenticated` chegou à validação dos argumentos e `anon` recebeu erro de permissão. As tabelas `care_plans` e `plan_exercises` continuam com RLS e quatro políticas cada. A verificação dispensou acesso a registros de pacientes.
+
+A incorporação simulada preservou os arquivos de gravação da `main`. A integração e a publicação aguardam as pendências da homologação. Os workflows de `main` podem consultar a ExerciseBank real, cujo reteste foi adiado.
