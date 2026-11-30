@@ -325,8 +325,8 @@ async function capturarCSV() {
     const contextoProf = await abrirContexto(browser, { viewport: { width: 3800, height: 1200 } });
     const prof = await contextoProf.newPage();
     await f.entrar(prof, 'FISIO');
-    await menu(prof, 'Registros dos pacientes', 'registros-prof');
-    await selecionar(prof, '#pacienteRegistrosProf', nome);
+    await f.menu(prof, 'Registros dos pacientes', 'registros-prof');
+    await f.selecionar(prof, '#pacienteRegistrosProf', nome);
     console.log('Vínculo fictício selecionado');
     await pCaptura(prof);
   } finally { await browser.close(); }
