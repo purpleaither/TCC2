@@ -100,11 +100,27 @@ export async function verificarBiblioteca(pagina, casos) {
     await busca.click();
     await itens.getByRole('heading', { name: todos[0], exact: true }).first().waitFor();
     casos.push({ id: 'CT46-pesquisa-filtros', origem, estado: 'aprovado', total: todos.length, domiciliares: domiciliares.length, ombros: ombros.length });
-    await itens.first().getByRole('button', { name: 'Ver vídeo' }).click();
-    await pagina.waitForFunction(() => {
-      const video = document.querySelector('#exercisebankResults video');
-      return video && !video.error && video.currentTime > 0.2;
-    }, undefined, { timeout: 15000 });
+    const respostaMidia = pagina.waitForResponse(resposta =>
+      new URL(resposta.url()).pathname === '/api/exercisebank' && resposta.request().method() === 'POST');
+    await itens.first().getByRole('button', { name: 'Ver vídeo', exact: true }).click();
+    const midia = await respostaMidia;
+    assert.ok(midia.ok(), 'Rota de mídia da ExerciseBank retornou HTTP ' + midia.status());
+    const { data } = await midia.json();
+    assert.ok(Object.values(data ?? {}).some(item => item.signed && item.mp4),
+      'O provedor não liberou um MP4 para o exercício selecionado');
+    try {
+      await pagina.waitForFunction(() => {
+        const video = document.querySelector('#exercisebankResults video');
+        return video && !video.error && video.currentTime > 0.2;
+      }, undefined, { timeout: 15000 });
+    } catch {
+      const estado = await pagina.locator('#exercisebankResults').evaluate(el => {
+        const video = el.querySelector('video');
+        return video ? { erro: video.error?.code, pronto: video.readyState, rede: video.networkState, pausado: video.paused }
+          : { elementoPresente: false };
+      });
+      throw Error('O vídeo não avançou: ' + JSON.stringify(estado));
+    }
     casos.push({ id: 'CT46-video', origem, estado: 'aprovado' });
   } catch (erro) {
     casos.push({ id: 'CT46-fluxo-biblioteca', origem, estado: 'reprovado', motivo: erro.message.split('\n')[0] });
