@@ -97,7 +97,6 @@ begin
   end loop;
 
   perform set_config('request.jwt.claim.sub', fisio::text, true);
-  delete from public.personalized_rules where id=regra;
   delete from public.care_plans where id=plano and patient_id=paciente;
   if not found or exists (select 1 from public.care_plans where id=plano) then
     raise exception 'Plano não excluído';
