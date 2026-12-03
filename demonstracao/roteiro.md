@@ -1,6 +1,6 @@
 # Roteiro de gravação · Autonomia em Movimento
 
-A montagem começa com uma abertura curta, segue pelas cenas do fisioterapeuta e termina com as cenas do paciente. As interações são gravadas na versão do código incorporada à branch de gravação. O banco descartável oferece contas vinculadas e históricos fictícios.
+A montagem começa com uma abertura curta, segue pelas cenas do fisioterapeuta e termina com as cenas do paciente. As legendas em português aparecem no rodapé sobre fundo bege. As interações são gravadas na versão do código incorporada à branch de gravação. O banco descartável oferece contas vinculadas e históricos fictícios.
 
 | Perfil e sequência | Cobertura do roteiro anterior | Comportamento registrado na montagem |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ A montagem começa com uma abertura curta, segue pelas cenas do fisioterapeuta e
 | Paciente · diário e adaptação | Preenchimento do diário e consulta de sintomas | Enviar o diário, observar a troca e a suspensão de exercícios na tela inicial e abrir o exercício alternativo no treino do dia. |
 | Paciente · correção | Consulta do histórico | Abrir o registro no calendário, consultar o contexto ambiental disponível, corrigir a dor e confirmar que o exercício original voltou ao treino. |
 | Paciente · parques e navegação | Mapa de parques, zoom, atalhos e abertura de trajeto | Consultar parques a partir da indicação do profissional, escolher região e parque, navegar no mapa com teclado e zoom e exibir instruções a pé com uma posição de demonstração. |
+| Paciente · vídeo de exercício | Reprodução mostrada anteriormente na biblioteca profissional | Mostrar um exercício real da ExerciseBank antes da conclusão do treino. Se o serviço indisponibilizar a captura ao vivo, a montagem usa uma reprodução arquivada e registra sua origem no resumo do GitHub Actions. |
 | Paciente · treino, histórico e conta | Conclusão, calendário, orientações e conta | Registrar a conclusão, abrir a ficha do dia pelo calendário e consultar orientações e conta. |
 
 ## Roteiro acadêmico original

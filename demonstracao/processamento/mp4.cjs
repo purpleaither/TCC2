@@ -22,12 +22,30 @@ function validar(arquivo, resolucao, minimo, verificarFrames = true) {
   return { segundos, largura: video.width, altura: video.height, fps: 30, codec: 'h264', audio: false };
 }
 
-function converter(origem, destino, resolucao, minimo, { verificarFrames = true } = {}) {
+function converter(origem, destino, resolucao, minimo, {
+  verificarFrames = true, legenda, inicio, duracao, recorte,
+} = {}) {
   const temporario = destino + '.parcial.mp4';
+  const filtros = [];
+  if (recorte) filtros.push('crop=' + recorte);
+  if (legenda) {
+    const { width, height } = resolucao;
+    const area = height - 84;
+    filtros.push(
+      `scale=${width}:${area}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos`,
+      `pad=${width}:${height}:(ow-iw)/2:(${area}-ih)/2:color=0x292520`,
+      'drawtext=font=DejaVu Sans:textfile=' + legenda + ':expansion=none:fontsize=30:fontcolor=0x302820' +
+        ':box=1:boxcolor=0xEFE2CE:boxborderw=13|24:x=(w-tw)/2:y=h-43-th/2',
+    );
+  } else {
+    filtros.push('scale=' + resolucao.width + ':' + resolucao.height + ':flags=lanczos');
+  }
+  filtros.push('fps=30', 'setsar=1');
   try {
-    executar('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', origem,
-      '-map', '0:v:0', '-an', '-sn', '-dn', '-vf',
-      'scale=' + resolucao.width + ':' + resolucao.height + ':flags=lanczos,fps=30,setsar=1',
+    executar('ffmpeg', ['-nostdin', '-v', 'error', '-y',
+      ...(inicio === undefined ? [] : ['-ss', String(inicio)]), '-i', origem,
+      ...(duracao === undefined ? [] : ['-t', String(duracao)]),
+      '-map', '0:v:0', '-an', '-sn', '-dn', '-vf', filtros.join(','),
       '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p',
       '-threads', '4', '-movie_timescale', '30000', '-video_track_timescale', '30000', '-movflags', '+faststart', temporario]);
     const resultado = validar(temporario, resolucao, minimo, verificarFrames);

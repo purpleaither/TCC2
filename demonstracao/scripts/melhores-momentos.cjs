@@ -1,7 +1,7 @@
 'use strict';
 
 const { strict: assert } = require('node:assert');
-const { appendFile, mkdtemp, mkdir, readFile, rm } = require('node:fs/promises');
+const { appendFile, mkdtemp, mkdir, readFile, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { setTimeout: pausa } = require('node:timers/promises');
@@ -50,27 +50,31 @@ async function instalacaoVisual(p) {
   });
 }
 
-async function cabecalho(p, perfil, tituloCena) {
-  await p.evaluate(({ perfil, tituloCena }) => {
-    let titulo = document.querySelector('#gravacao-capitulo');
-    if (!titulo) {
-      titulo = document.createElement('aside');
-      titulo.id = 'gravacao-capitulo';
-      titulo.setAttribute('aria-hidden', 'true');
-      Object.assign(titulo.style, {
-        position: 'fixed', top: '110px', left: '28px', width: '300px', padding: '20px 20px 22px',
-        color: '#003366', background: '#f3f8f4', borderTop: '5px solid #006633',
-        borderRadius: '4px', font: 'bold 27px/1.18 system-ui', pointerEvents: 'none', zIndex: '9',
-      });
-      document.body.append(titulo);
-    }
-    const papel = document.createElement('span');
-    papel.textContent = perfil;
-    Object.assign(papel.style, {
-      display: 'block', marginBottom: '10px', color: '#006633', font: '600 15px/1.2 system-ui',
-    });
-    titulo.replaceChildren(papel, document.createTextNode(tituloCena));
-  }, { perfil, tituloCena });
+const legendas = {
+  'Painel e seleção do paciente': 'O fisioterapeuta seleciona um paciente vinculado.',
+  'Criação de plano e prescrição': 'O fisioterapeuta cria o plano e prescreve os exercícios.',
+  'Edição do plano e do exercício': 'As orientações do plano e as séries podem ser ajustadas.',
+  'Biblioteca de exercícios': 'A busca encontra técnicas na biblioteca respiratória.',
+  'Regra personalizada e substituição': 'Uma regra pode substituir um exercício com base no diário.',
+  'Suspensão de um exercício': 'O fisioterapeuta define quando pausar um exercício.',
+  'Acompanhamento e exportação CSV': 'Os registros do período podem ser exportados em CSV.',
+  'Início e acessibilidade': 'O paciente pode ajustar o tamanho do texto e o contraste.',
+  'Diário de sintomas': 'O paciente registra como está se sentindo.',
+  'Adaptação do treino de hoje': 'As adaptações prescritas aparecem no treino do dia.',
+  'Histórico e correção de sintomas': 'O diário pode ser corrigido pelo histórico.',
+  'Exercício prescrito e busca de parques': 'A prescrição ao ar livre permite buscar parques próximos.',
+  'Mapa e navegação a pé': 'O mapa mostra o trajeto e as instruções de caminhada.',
+  'Vídeo de exercício da ExerciseBank': 'A demonstração do exercício é reproduzida na tela do treino.',
+  'Treino diário e confirmação': 'O paciente percorre os exercícios e registra a conclusão.',
+  'Calendário de atividades': 'O calendário dá acesso à ficha do treino concluído.',
+  'Orientações de autocuidado': 'O paciente consulta as orientações de autocuidado.',
+  'Área da conta': 'A área da conta reúne os dados do paciente e os contatos.',
+};
+
+async function criarLegenda(pasta, indice, texto) {
+  const arquivo = path.join(pasta, indice + '.txt');
+  await writeFile(arquivo, texto);
+  return arquivo;
 }
 
 async function escolher(campo, valor) {
@@ -87,7 +91,7 @@ async function registrar(cena, p, acao, contexto) {
   const origem = path.join(pasta, indice + '.webm');
   const destino = path.join(pasta, indice + '.mp4');
   console.log(`Cena ${indice} · ${cena}`);
-  if (perfil) await cabecalho(p, perfil, cena);
+  const legenda = perfil ? await criarLegenda(pasta, indice, legendas[cena] || cena) : undefined;
   await p.screencast.start({ path: origem, size: config.viewport, fps: 30 });
   try {
     await pausa(650);
@@ -98,7 +102,7 @@ async function registrar(cena, p, acao, contexto) {
   } finally {
     await p.screencast.stop();
   }
-  converter(origem, destino, config.resolucao, 2, { verificarFrames: false });
+  converter(origem, destino, config.resolucao, 2, { verificarFrames: false, legenda });
   clipes.push(destino);
 }
 
@@ -284,7 +288,63 @@ async function navegarMapa(p) {
   await clicar(botao(d, 'Fechar'));
 }
 
-async function paciente(p, gravar) {
+async function prescreverVideo(p) {
+  const plano = 'Demonstração de exercício com vídeo';
+  await f.editor(p, 'Paciente fictício B', plano, false);
+  await p.locator('#abrirBibliotecaPlano').click();
+  const [catalogo] = await Promise.all([
+    p.waitForResponse(resposta => new URL(resposta.url()).pathname === '/api/exercisebank' &&
+      resposta.request().method() === 'GET', { timeout: 40000 }),
+    p.locator('#dominioBiblioteca').selectOption('musculoesqueletico'),
+  ]);
+  assert.equal(catalogo.status(), 200, 'Catálogo ExerciseBank');
+  const item = p.locator('#exercisebankResults .bank-result').filter({
+    has: botao(p, 'Ver vídeo'),
+  }).first();
+  await botao(item, 'Selecionar exercício').click();
+  await botao(p.locator('#exerciseConfigDialog'), 'Concluir inserção').click();
+  await botao(p.locator('#page-exercise-bank-prof.active'), 'Voltar ao plano').click();
+  await f.salvarPlano(p, plano);
+}
+
+async function inserirVideoExerciseBank(browser, prescrito, pasta, clipes) {
+  if (prescrito) {
+    let p;
+    try {
+      p = await conta(browser, 'PACIENTEDOIS');
+      await p.locator('#homeBtnExercicios').click();
+      const video = p.locator('.patient-exercise-video video');
+      await video.waitFor({ timeout: 22000 });
+      await video.scrollIntoViewIfNeeded();
+      await p.waitForFunction(() => {
+        const midia = document.querySelector('.patient-exercise-video video');
+        return midia?.currentTime > 0.2 && !midia.paused;
+      });
+      await registrar('Vídeo de exercício da ExerciseBank', p, () => pausa(6000),
+        { pasta, clipes, perfil: 'Paciente' });
+      return 'captura ao vivo no treino do paciente fictício';
+    } catch {
+      console.log('Reprodução ao vivo da ExerciseBank indisponível. Verificando a gravação anterior.');
+    } finally {
+      await p?.context().close();
+    }
+  }
+
+  const arquivo = process.env.DEMO_EXERCISEBANK_ARQUIVO;
+  assert.ok(arquivo, 'A captura ao vivo falhou e a gravação anterior da ExerciseBank está indisponível.');
+  const indice = String(clipes.length + 1).padStart(2, '0');
+  const destino = path.join(pasta, indice + '.mp4');
+  const legenda = await criarLegenda(pasta, indice,
+    'ExerciseBank · Prancha sobre antebraços com uma perna elevada');
+  converter(arquivo, destino, config.resolucao, 4, {
+    inicio: 12.9, duracao: 4.9, recorte: '296:166:472:739', legenda,
+  });
+  clipes.push(destino);
+  console.log(`Cena ${indice} · Vídeo real da ExerciseBank, captura de catálogo de 30/11/2026.`);
+  return 'trecho de reprodução real na biblioteca, gravado em 30/11/2026';
+}
+
+async function paciente(p, gravar, inserirVideo) {
   await gravar('Início e acessibilidade', () => acessibilidade(p));
   await gravar('Diário de sintomas', () => f.diario(p));
   await gravar('Adaptação do treino de hoje', async () => {
@@ -316,6 +376,7 @@ async function paciente(p, gravar) {
   await gravar('Mapa e navegação a pé', () => navegarMapa(p));
 
   await menu(p, 'Início', 'inicio');
+  await inserirVideo();
   await gravar('Treino diário e confirmação', () => f.treino(p));
   await gravar('Calendário de atividades', () => f.historico(p, false, titulo));
   await clicar(p.locator('#climaSheet.open .bottom-sheet-close'));
@@ -345,13 +406,26 @@ async function executar() {
       <p>Fisioterapeuta e paciente</p><p>Contas e dados fictícios</p></main></html>`);
     await registrar('Abertura', capa, () => pausa(2100), { pasta, clipes });
     await capa.close();
+    let prescrito = false;
+    let origemExerciseBank;
     for (const [perfil, nomePerfil, fluxo] of [
       ['FISIO', 'Fisioterapeuta', profissional],
       ['PACIENTE', 'Paciente', paciente],
     ]) {
       const p = await conta(browser, perfil);
       try {
-        await fluxo(p, (cena, acao) => registrar(cena, p, acao, { pasta, clipes, perfil: nomePerfil }));
+        const gravar = (cena, acao) => registrar(cena, p, acao, { pasta, clipes, perfil: nomePerfil });
+        await fluxo(p, gravar, async () => {
+          origemExerciseBank = await inserirVideoExerciseBank(browser, prescrito, pasta, clipes);
+        });
+        if (perfil === 'FISIO' && process.env.DEMO_EXERCISEBANK_ATIVA === '1') {
+          try {
+            await prescreverVideo(p);
+            prescrito = true;
+          } catch {
+            console.log('Prescrição de vídeo ao vivo indisponível. Verificando a gravação anterior.');
+          }
+        }
       } finally {
         await p.context().close();
       }
@@ -360,7 +434,11 @@ async function executar() {
     const video = montar(clipes, saida, config.resolucao, pasta);
     const resumo = `MP4 conferido · ${video.largura} × ${video.altura} · ${video.fps} FPS · ${video.segundos.toFixed(1)} s · ${clipes.length} cenas`;
     console.log(resumo);
-    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, resumo + '\n');
+    const notaExerciseBank = 'ExerciseBank · ' + origemExerciseBank;
+    console.log(notaExerciseBank);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendFile(process.env.GITHUB_STEP_SUMMARY, resumo + '\n\n' + notaExerciseBank + '\n');
+    }
   } finally {
     await browser?.close();
     await rm(pasta, { recursive: true, force: true });

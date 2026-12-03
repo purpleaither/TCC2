@@ -4,6 +4,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: gravacao-demonstracao-${{ github.ref }}
@@ -31,10 +32,29 @@ jobs:
           fi
       - name: Inicializar banco descartável com identidades fictícias
         uses: ./.github/actions/banco-ficticio
+      - name: Preparar trecho autorizado da ExerciseBank para contingência
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          destino="$RUNNER_TEMP/exercisebank-origem"
+          if gh run download 46415080832 --repo "$GITHUB_REPOSITORY" \
+              --name demonstracao-tcc-46415080832-1 --dir "$destino"; then
+            arquivo="$destino/clipes/07-biblioteca.mp4"
+            printf '%s  %s\n' de5f0f9df9602ff163b3c605e668e4803370022a7678dfb638acc155170f1993 "$arquivo" | sha256sum -c
+            printf 'DEMO_EXERCISEBANK_ARQUIVO=%s\n' "$arquivo" >> "$GITHUB_ENV"
+          else
+            echo 'A gravação de contingência está indisponível. A captura ao vivo continua habilitada.'
+          fi
       - name: Servir o commit e gravar os melhores momentos
+        env:
+          EXERCISEBANK_API_KEY: ${{ secrets.EXERCISEBANK_API_KEY }}
+          EB_KEY: ${{ secrets.EB_KEY }}
         run: |
           test "$TCC_SUPABASE_URL" = http://127.0.0.1:54321
           test -n "$TCC_SUPABASE_PUBLIC_KEY"
+          if [[ -n "$EXERCISEBANK_API_KEY" || -n "$EB_KEY" ]]; then
+            export DEMO_EXERCISEBANK_ATIVA=1
+          fi
           node tests/auditoria/candidata.mjs > "$RUNNER_TEMP/gravacao-servidor.log" 2>&1 &
           servidor=$!
           trap 'kill "$servidor" 2>/dev/null || true' EXIT
