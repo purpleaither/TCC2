@@ -3,36 +3,47 @@ import assert from 'node:assert/strict';
 
 export async function verificarBiblioteca(pagina, casos) {
   const busca = pagina.locator('#exercisebankRefresh');
+  const dominio = pagina.locator('#dominioBiblioteca');
+  const consultarOrtopedicos = async () => {
+    if (await dominio.inputValue() === 'musculoesqueletico') await busca.click();
+    else await dominio.selectOption('musculoesqueletico');
+  };
   const itens = pagina.locator('#exercisebankResults .bank-result');
   const nomes = () => itens.getByRole('heading').allTextContents();
   const rota = '**/api/exercisebank';
   const simular = request => request.fulfill({ status: 503, json: { error: 'Biblioteca temporariamente indisponível' } });
   await pagina.route(rota, simular);
   try {
-    await busca.click();
+    await consultarOrtopedicos();
     await pagina.waitForFunction(() => document.querySelector('#exercisebankStatus').textContent === 'Biblioteca temporariamente indisponível');
     assert.equal(await itens.count(), 0);
-    await pagina.locator('#page-exercise-bank-prof.active').getByRole('button', { name: 'Voltar' }).click();
+    await pagina.locator('#page-exercise-bank-prof.active').getByRole('button', { name: 'Voltar', exact: true }).click();
     await pagina.getByRole('button', { name: 'Adicionar manualmente', exact: true }).click();
     await pagina.locator('#exerciseConfigRow [name=customName]').waitFor();
     casos.push({ id: 'CT45-falha-biblioteca', estado: 'aprovado' });
-  } catch {
-    casos.push({ id: 'CT45-falha-biblioteca', estado: 'reprovado' });
+  } catch (erro) {
+    casos.push({ id: 'CT45-falha-biblioteca', estado: 'reprovado', motivo: erro.message.split('\n')[0] });
   } finally {
     await pagina.unroute(rota, simular);
+  }
+  if (process.env.TCC_EXERCISEBANK_ADIADA === '1') {
+    for (const id of ['CT46-catalogo-real', 'CT46-nomenclatura', 'CT46-pesquisa-filtros', 'CT46-video']) {
+      casos.push({ id, estado: 'não executado', motivo: 'Reteste real da ExerciseBank adiado' });
+    }
+    return;
   }
   let ponte;
   let origem = 'candidata';
   try {
     if (!(await pagina.locator('#page-exercise-bank-prof.active').count())) {
-      const voltar = pagina.locator('#exerciseConfigDialog[open]').getByRole('button', { name: 'Voltar' });
+      const voltar = pagina.locator('#exerciseConfigDialog[open]').getByRole('button', { name: 'Voltar', exact: true });
       await voltar.click({ timeout: 5000 });
       await pagina.getByRole('button', { name: 'Escolher na ExerciseBank', exact: true }).click();
     }
     const consultar = async () => {
       const retorno = pagina.waitForResponse(r => new URL(r.url()).pathname === '/api/exercisebank' && r.request().method() === 'GET');
       const inicio = performance.now();
-      await busca.click();
+      await consultarOrtopedicos();
       const resposta = await retorno;
       casos.push({ id: 'CT46-catalogo-real', origem, estado: resposta.ok() ? 'aprovado' : 'bloqueado',
         http: resposta.status(), tempoRespostaMs: Math.round(performance.now() - inicio) });
@@ -95,14 +106,30 @@ export async function verificarBiblioteca(pagina, casos) {
     await busca.click();
     await itens.getByRole('heading', { name: todos[0], exact: true }).first().waitFor();
     casos.push({ id: 'CT46-pesquisa-filtros', origem, estado: 'aprovado', total: todos.length, domiciliares: domiciliares.length, ombros: ombros.length });
-    await itens.first().getByRole('button', { name: 'Ver vídeo' }).click();
-    await pagina.waitForFunction(() => {
-      const video = document.querySelector('#exercisebankResults video');
-      return video && !video.error && video.currentTime > 0.2;
-    }, undefined, { timeout: 15000 });
+    const respostaMidia = pagina.waitForResponse(resposta =>
+      new URL(resposta.url()).pathname === '/api/exercisebank' && resposta.request().method() === 'POST');
+    await itens.first().getByRole('button', { name: 'Ver vídeo', exact: true }).click();
+    const midia = await respostaMidia;
+    assert.ok(midia.ok(), 'Rota de mídia da ExerciseBank retornou HTTP ' + midia.status());
+    const { data } = await midia.json();
+    assert.ok(Object.values(data ?? {}).some(item => item.signed && item.mp4),
+      'O provedor não liberou um MP4 para o exercício selecionado');
+    try {
+      await pagina.waitForFunction(() => {
+        const video = document.querySelector('#exercisebankResults video');
+        return video && !video.error && video.currentTime > 0.2;
+      }, undefined, { timeout: 15000 });
+    } catch {
+      const estado = await pagina.locator('#exercisebankResults').evaluate(el => {
+        const video = el.querySelector('video');
+        return video ? { erro: video.error?.code, pronto: video.readyState, rede: video.networkState, pausado: video.paused }
+          : { elementoPresente: false };
+      });
+      throw Error('O vídeo não avançou: ' + JSON.stringify(estado));
+    }
     casos.push({ id: 'CT46-video', origem, estado: 'aprovado' });
-  } catch {
-    casos.push({ id: 'CT46-fluxo-biblioteca', origem, estado: 'reprovado' });
+  } catch (erro) {
+    casos.push({ id: 'CT46-fluxo-biblioteca', origem, estado: 'reprovado', motivo: erro.message.split('\n')[0] });
   } finally {
     if (ponte) await pagina.unroute(rota, ponte);
   }

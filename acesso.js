@@ -31,6 +31,8 @@ let records = [];
 let professionalWorkouts;
 let patientLoadVersion = 0;
 let editingPlan = null;
+let editingPlanVersion = null;
+let draftPlanId = null;
 let busy = false;
 let loginReady = false;
 let bankItems=[];
@@ -127,22 +129,37 @@ function navigate(page) {
   window.scrollTo(0,0);
 }
 
+async function conectarSupabase(){
+  const response=await fetch("/api/database-config",{cache:"no-store"});
+  const config=await response.json();
+  if(!response.ok||!config.configured)throw Error("Conexão indisponível");
+  const storageKey="sb-"+new URL(config.url).hostname.split(".")[0]+"-auth-token";
+  const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  supabase=createClient(config.url,config.publishableKey,{
+    auth:{storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
+  });
+  supabase.auth.onAuthStateChange((event)=>{
+    if(event==="SIGNED_OUT"&&isAuthenticated())reset();
+  });
+}
+
 async function login() {
-  if(!loginReady || busy || !supabase) return;
+  if(!loginReady || busy) return;
   const email=$("loginEmail").value.trim();
   const password=$("loginSenha").value;
   busy=true;
   $("loginSubmit").disabled=true;
   text("loginStatus", "");
   $("authFlash").hidden=true;
+  $("loginContent").hidden=true;
+  $("loginLoading").hidden=false;
+  $("loginLoadingTitle").focus();
   let signedIn=false;
   try {
+    if(!supabase)await conectarSupabase();
     result(await supabase.auth.signInWithPassword({email,password}));
     signedIn=true;
     $("loginSenha").value="";
-    $("loginContent").hidden=true;
-    $("loginLoading").hidden=false;
-    $("loginLoadingTitle").focus();
     await openSession();
     if(user) sessaoAtiva.iniciar(user.id,true);
   } catch(err) {
@@ -150,9 +167,11 @@ async function login() {
       reset();
       await supabase.auth.signOut({scope:"local"}).catch(()=>{});
     }
-    text("loginStatus", signedIn
-      ? "Não foi possível carregar sua conta. Tente novamente."
-      : "Não foi possível entrar. Verifique seu e-mail e sua senha.");
+    text("loginStatus", !supabase
+      ? "Não foi possível conectar ao serviço. Tente novamente mais tarde."
+      : signedIn
+        ? "Não foi possível carregar sua conta. Tente novamente."
+        : "Não foi possível entrar. Verifique seu e-mail e sua senha.");
   } finally {
     busy=false;
     $("loginSubmit").disabled=!loginReady;
@@ -258,10 +277,14 @@ function updatePatientSelectors() {
 }
 async function selectPatient(id) {
   if(!isProfessional() || !patients.some(p=>p.id===id))return;
+  if(busy){updatePatientSelectors();return;}
+  const mudou=patientId!==id;
   patientId=id;
-  editingPlan=null;
   clearPlanForm();
-  updatePatientSelectors();
+  if(mudou){
+    plans=[];
+    renderProfessionalPlans();
+  }else updatePatientSelectors();
   await loadPatientData();
 }
 const outdoorGuide = criarGuiaAoArLivre($("guiaArLivre"), refreshOutdoorGuide);
@@ -359,7 +382,8 @@ async function obterClimaLocal() {
 }
 
 async function obterQualidadeAr(){
-  const resposta=await fetch("/api/air-quality",{cache:"no-store",signal:AbortSignal.timeout(15000)});
+  // Os dados opcionais do ar têm um limite próprio para não atrasar a gravação.
+  const resposta=await fetch("/api/air-quality",{cache:"no-store",signal:AbortSignal.timeout(2000)});
   if(!resposta.ok)throw Error("Qualidade do ar indisponível");
   const dados=await resposta.json();
   return Object.fromEntries(camposQualidadeAr
@@ -379,7 +403,7 @@ async function loadPatientData() {
   const orientacoesContainer=document.getElementById('orientacoesPersonalizadas');
   if(regrasContainer)regrasContainer.replaceChildren();
   if(orientacoesContainer){orientacoesContainer.hidden=true;orientacoesContainer.replaceChildren();}
-  plans=[];
+  if(!professional||!selectedPatient)plans=[];
   records=[];
   professionalWorkouts = undefined;
   if (professional && selectedPatient) renderProfessionalRecords();
@@ -933,7 +957,6 @@ function renderProfessionalMonitoring(windows, periodRecords){
     return;
   }
 
-  root.append(el("h2", "Acompanhamento do paciente", "card-title"));
   const shortDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour:"2-digit", minute:"2-digit" });
   const latestByDay = new Map();
   for (const record of periodRecords) {
@@ -942,7 +965,7 @@ function renderProfessionalMonitoring(windows, periodRecords){
   }
   const recent = [...periodRecords].reverse();
   const workoutCard = el("section", undefined, "card");
-  workoutCard.append(el("h3", "Treinos concluídos por semana", "card-title"),
+  workoutCard.append(el("h2", "Treinos concluídos por semana", "card-title"),
     el("p", "Cada treino conta uma vez no gráfico.", "card-text"));
   if (professionalWorkouts === null) {
     workoutCard.append(el("p", "Não foi possível carregar os treinos.", "card-text-small"));
@@ -1012,7 +1035,7 @@ function renderProfessionalMonitoring(windows, periodRecords){
 
   for (const [key, title, escala] of indicadores) {
     const card = el("section", undefined, "card");
-    card.append(el("h3", title, "card-title"));
+    card.append(el("h2", title, "card-title"));
     const valores = Array.isArray(escala) ? escala : null;
     const maximo = valores ? valores.length - 1 : escala;
     const rows = recent.flatMap(record => {
@@ -1144,6 +1167,7 @@ function addExercise(entry){
   name.readOnly=!!entry?.external_id;
   label.append(name);
   row.append(label);
+  row.dataset.exerciseId=entry?.id??"";
   row.dataset.externalId=entry?.external_id??"";
   row.dataset.exerciseSource=entry?.exercise_source??"manual";
   row.dataset.instructions=entry?.instructions??"";
@@ -1372,6 +1396,8 @@ function cancelPlanEditor(){
 }
 function clearPlanForm(){
   editingPlan=null;
+  editingPlanVersion=null;
+  draftPlanId=null;
   if(pendingExerciseRow)pendingExerciseRow.remove();
   if(pendingExercisePlaceholder)pendingExercisePlaceholder.remove();
   pendingExerciseRow=null;
@@ -1389,6 +1415,7 @@ function editPlan(id){
   if(!plan||!isProfessional())return;
   clearPlanForm();
   editingPlan=id;
+  editingPlanVersion=plan.updated_at;
   $("nomePlanoProf").value=plan.title;
   $("dominioPlanoProf").value=plan.clinical_domain??"musculoesqueletico";
   $("orientacoesPlanoProf").value=plan.notes||"";
@@ -1400,6 +1427,7 @@ function readExercise(row,position){
   const v=key=>row.querySelector('[name="'+key+'"]')?.value.trim()??"";
   const walking=row.dataset.exerciseSource===WALK_SOURCE;
   return {
+    id:row.dataset.exerciseId||null,
     exercise_name:exerciseNameFromRow(row),
     domain:row.dataset.domain,
     rest_seconds:v("rest_seconds")?Number(v("rest_seconds")):null,
@@ -1452,32 +1480,34 @@ async function savePlan(event){
   const rotuloSalvar=botaoSalvar.textContent;
   botaoSalvar.disabled=true;
   botaoSalvar.textContent="Salvando...";
-  let insertedId=null;
-  let persistido=false;
+  const paciente=patientId;
+  const profissional=user;
+  const plano=editingPlan ?? (draftPlanId ??= crypto.randomUUID());
   try{
-    const data={title,notes:$("orientacoesPlanoProf").value.trim(),patient_id:patientId,physiotherapist_id:user.id};
-    const domainFields=respiratoryColumnsAvailable?{clinical_domain}:{};
-    const exerciseRows=items.map(({domain,rest_seconds,inspiratory_hold_seconds,...item})=>
-      respiratoryColumnsAvailable?{...item,domain,rest_seconds,inspiratory_hold_seconds}:item);
-    if(editingPlan){
-      result(await supabase.from("care_plans").update({title:data.title,...domainFields,notes:data.notes,updated_at:new Date().toISOString()}).eq("id",editingPlan));
-      result(await supabase.from("plan_exercises").delete().eq("plan_id",editingPlan));
-      result(await supabase.from("plan_exercises").insert(exerciseRows.map(x=>({...x,plan_id:editingPlan}))));
-    }else{
-      const plan=result(await supabase.from("care_plans").insert({...data,...domainFields}).select("id").single());
-      insertedId=plan.id;
-      result(await supabase.from("plan_exercises").insert(exerciseRows.map(x=>({...x,plan_id:insertedId}))));
-    }
-    persistido=true;
+    const salvo=result(await supabase.rpc("salvar_plano",{
+      p_plano:plano,
+      p_paciente:paciente,
+      p_versao:editingPlanVersion,
+      p_titulo:title,
+      p_orientacoes:$("orientacoesPlanoProf").value.trim(),
+      p_dominio:clinical_domain,
+      p_exercicios:items
+    }));
+    if(salvo!==plano)throw Error("Salvamento não confirmado");
+    if(user!==profissional||patientId!==paciente)return;
     await loadPatientData();
+    if(user!==profissional||patientId!==paciente)return;
     navigate("planos-prof");
     clearPlanForm();
     message("Plano salvo para o paciente vinculado.");
   }catch(err){
-    if(insertedId&&!persistido)await supabase.from("care_plans").delete().eq("id",insertedId);
-    message("Não foi possível salvar o plano. Verifique os dados e tente novamente.",true);
+    if(user!==profissional||patientId!==paciente)return;
+    message(err?.code==="PT409"
+      ?"O plano mudou desde a abertura. Copie as alterações que deseja manter e reabra o plano."
+      :"Não foi possível confirmar o salvamento. Seus dados continuam no formulário.",true);
   }finally{busy=false;botaoSalvar.disabled=false;botaoSalvar.textContent=rotuloSalvar;}
 }
+
 async function deletePlan(id,botao){
   if(!isProfessional()||busy||!confirm("Excluir este plano?"))return;
   busy=true;
@@ -1485,11 +1515,9 @@ async function deletePlan(id,botao){
   const profissional=user?.id;
   if(botao){botao.disabled=true;botao.textContent="Excluindo...";}
   try{
-    const excluidos=result(await supabase.from("care_plans").delete().eq("id",id).select("id"));
+    const excluidos=result(await supabase.from("care_plans").delete()
+      .eq("id",id).eq("patient_id",paciente).eq("physiotherapist_id",profissional).select("id"));
     if(!excluidos?.some(p=>p.id===id))throw Error("Plano não excluído");
-    if(user?.id!==profissional||patientId!==paciente)return;
-    const restantes=result(await supabase.from("care_plans").select("id").eq("patient_id",paciente));
-    if(restantes.some(p=>p.id===id))throw Error("Plano ainda presente");
     if(user?.id!==profissional||patientId!==paciente)return;
     patientLoadVersion++;
     plans=plans.filter(p=>p.id!==id);
@@ -1603,12 +1631,11 @@ async function saveSymptoms(){
     activity_level: levels[atividadeAtual] ?? null
   };
   try {
-    const [climaResposta, arResposta] = await Promise.allSettled([
-      weatherColumnsAvailable ? obterClimaLocal() : null,
-      weatherColumnsAvailable && (environmentalColumnsAvailable||extrasAmbienteDisponiveis) ? obterQualidadeAr() : null
-    ]);
-    const clima=climaResposta.status==="fulfilled"?climaResposta.value:null;
-    const ar=clima && arResposta.status==="fulfilled"?arResposta.value:null;
+    const consultaClima = weatherColumnsAvailable ? obterClimaLocal().catch(()=>null) : null;
+    const consultaAr = weatherColumnsAvailable && (environmentalColumnsAvailable||extrasAmbienteDisponiveis)
+      ? obterQualidadeAr().catch(()=>null) : null;
+    const clima = await consultaClima;
+    const ar = clima ? await consultaAr : null;
     if (user !== paciente) return;
     const associarClima = clima && weatherColumnsAvailable;
     const dadosDoRegistro={...registro};
@@ -2154,21 +2181,11 @@ async function init(){
     }
   });
   try{
-    const response=await fetch("/api/database-config",{cache:"no-store"});
-    const config=await response.json();
-    if(!response.ok||!config.configured)throw Error("Conexão indisponível");
-    const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
-    supabase=createClient(config.url,config.publishableKey,{
-      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
-    });
-  }catch(err){
-    text("loginStatus","Não foi possível conectar ao serviço. Tente novamente mais tarde.");
-    $("loginLoading").hidden=true;
-    $("loginContent").hidden=false;
-    return;
-  }
-
-  try{
+    if(!$("loginContent").hidden){
+      text("loginStatus","Entre com uma conta de teste cadastrada.");
+      return;
+    }
+    await conectarSupabase();
     const session=result(await supabase.auth.getSession()).session;
     if(!session){
       text("loginStatus","Entre com uma conta de teste cadastrada.");
@@ -2182,16 +2199,15 @@ async function init(){
     }
   }catch(err){
     if(isAuthenticated())reset();
-    text("loginStatus","Não foi possível restaurar sua sessão. Você pode entrar novamente.");
+    text("loginStatus",supabase ? "Não foi possível restaurar sua sessão. Você pode entrar novamente."
+      : "Não foi possível conectar ao serviço. Tente novamente mais tarde.");
   }finally{
     loginReady=true;
     $("loginSubmit").disabled=false;
     $("loginLoading").hidden=true;
     $("loginContent").hidden=false;
   }
-  supabase.auth.onAuthStateChange((event)=>{
-    if(event==="SIGNED_OUT"&&isAuthenticated())reset();
-  });
+
 }
 
 

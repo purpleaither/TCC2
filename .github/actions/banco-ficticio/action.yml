@@ -1,0 +1,10 @@
+name: Banco Supabase descartável para regressão
+description: Inicializa Auth, PostgREST e Realtime com contas e dados fictícios no runner.
+runs:
+  using: composite
+  steps:
+    - uses: supabase/setup-cli@v1
+      with:
+        version: 2.76.8
+    - shell: bash
+      run: bash .github/actions/banco-ficticio/iniciar.sh

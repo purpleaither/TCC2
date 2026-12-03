@@ -1,8 +1,9 @@
 name: Reteste de acessibilidade
 on:
   push:
-    branches: [main, regras-treino-diario]
+    branches: [main, regras-treino-diario, correcoes-regressao]
     paths:
+      - acesso.js
       - index.html
       - style.css
       - preferencias.js
@@ -27,6 +28,8 @@ jobs:
       - run: npm ci --prefix tests/auditoria
       - run: tests/auditoria/node_modules/.bin/playwright install --with-deps chromium
       - run: |
+          mkdir -p "$TCC_EVIDENCIAS"
+          git rev-parse HEAD > "$TCC_EVIDENCIAS/commit.txt"
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/tcc-acessibilidade.log 2>&1 &
           curl --retry 10 --retry-connrefused --fail --silent "$TCC_BASE_URL" > /dev/null
       - name: CI-08 e CI-10

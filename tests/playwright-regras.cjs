@@ -41,11 +41,11 @@ const server=http.createServer((req,res)=>{
  const p=page.locator('#prof');
  assert.equal(await p.getByLabel('Nome',{exact:true}).isVisible(),false);
  await p.getByRole('button',{name:'Nova regra'}).click();
- assert.equal(await p.getByLabel('Nome',{exact:true}).isVisible(),false);
+ assert.equal(await p.getByLabel('Nome',{exact:true}).isVisible(),true);
+ assert.equal(await p.getByRole('button',{name:'Nova regra'}).isVisible(),false);
  await p.getByLabel('Valor',{exact:true}).selectOption('7');
- assert.match(await p.locator('[aria-live=polite]').innerText(),/Com 7, a mensagem seria aplicada.*Com 6, a mensagem não seria aplicada.*Com 8, a mensagem seria aplicada/);
+ assert.equal(await p.getByText('Mais opções',{exact:true}).count(),0);
  assert.equal(await page.evaluate(()=>fixture.rules.length),0);
- await p.getByText('Mais opções',{exact:true}).click();
  await p.getByLabel('Nome',{exact:true}).fill('Regra fictícia');
  await p.getByLabel('SE - variável').selectOption('cough_level');
  assert.equal(await p.getByLabel('Valor',{exact:true}).locator('option').count(),4);
@@ -53,7 +53,7 @@ const server=http.createServer((req,res)=>{
  await p.getByLabel('Valor',{exact:true}).selectOption('2');
  await p.getByLabel('ENTÃO - ação').selectOption('orientacao');
  await p.getByLabel('Conteúdo').fill('Orientação fictícia');
- assert.match(await p.locator('[aria-live=polite]').innerText(),/Várias vezes, a orientação seria aplicada/);
+ assert.equal(await p.getByLabel('Condição').inputValue(),'gte');
  assert.equal(await page.evaluate(()=>fixture.rules.length),0);
  await p.getByRole('button',{name:'Criar regra',exact:true}).click();
  await p.getByText('Regra fictícia - Desativada').waitFor();
@@ -62,7 +62,7 @@ const server=http.createServer((req,res)=>{
  await p.getByRole('button',{name:'Editar'}).click();
  assert.equal(await p.getByLabel('Valor',{exact:true}).inputValue(),'2');
  await p.getByLabel('Conteúdo').fill('Não salvar');
- await p.getByRole('button',{name:'Cancelar edição'}).click();
+ await p.getByRole('button',{name:'Voltar'}).click();
  assert.equal(await page.evaluate(()=>fixture.rules[0].conteudo),'Orientação fictícia');
  await p.getByRole('button',{name:'Editar'}).click();
  await p.getByLabel('Conteúdo').fill('Revisada');
@@ -79,7 +79,7 @@ const server=http.createServer((req,res)=>{
  await field.selectOption('pain_rest');
  assert.equal(await choice.locator('option').count(),6);
  await choice.selectOption(action);
- if(action==='substituir_exercicio'){await p.getByText('Mais opções',{exact:true}).evaluate(n=>{n.parentElement.open=true;});await p.getByLabel('Nome',{exact:true}).fill('AUD-04J - Substituição fictícia');}
+ if(action==='substituir_exercicio'){await p.getByLabel('Nome',{exact:true}).fill('AUD-04J - Substituição fictícia');}
  await p.getByLabel(action==='alerta'?'Texto do alerta para você':'Conteúdo',{exact:true}).fill('Teste '+action);
  const individual=['substituir_exercicio','suspender_exercicio'].includes(action);
  assert.equal(await p.getByLabel('Exercício original',{exact:true}).isVisible(),individual);
@@ -121,7 +121,7 @@ const server=http.createServer((req,res)=>{
  await editar.click();
  await page.waitForFunction(()=>Array.from(document.querySelectorAll('label')).some(n=>n.textContent.includes('Descanso entre séries (segundos)')&&n.querySelector('input')?.value==='30'));
  assert.equal(await sustento.inputValue(),'4');
- await p.getByRole('button',{name:'Cancelar edição'}).click();
+ await p.getByRole('button',{name:'Voltar'}).click();
  console.log('AUD-04J: aprovado - '+name);
  }
  else assert.equal(saved.prescricao_alternativa,null);
