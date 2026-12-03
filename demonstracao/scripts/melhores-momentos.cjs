@@ -112,6 +112,9 @@ async function conta(browser, perfil) {
 
 async function profissional(p, gravar) {
   await gravar('Painel e seleção do paciente', async () => {
+    const paciente = p.locator('#pacienteProf');
+    await paciente.hover();
+    await pausa(250);
     await selecionar(p, '#pacienteProf', nome);
     await p.locator('#acoesPacienteProf').waitFor();
   });
@@ -148,7 +151,9 @@ async function profissional(p, gravar) {
     await item.waitFor();
     await pausa(1300);
     await clicar(botao(item, 'Selecionar exercício'));
-    await p.locator('#exerciseConfigDialog').getByText('Ciclos respiratórios').waitFor();
+    const configuracao = p.locator('#exerciseConfigDialog');
+    await configuracao.getByText('Ciclos respiratórios', { exact: true }).waitFor();
+    await digitar(configuracao.locator('[name=frequency]'), '1 vez ao dia');
     await pausa(1300);
     await clicar(botao(p.locator('#exerciseConfigDialog'), 'Concluir inserção'));
     await clicar(botao(p.locator('#page-exercise-bank-prof'), 'Voltar ao plano'));
@@ -185,6 +190,9 @@ async function profissional(p, gravar) {
     await menu(p, 'Registros dos pacientes', 'registros-prof');
     await selecionar(p, '#pacienteRegistrosProf', nome);
     await clicar(p.locator('#periodoAcompanhamento:enabled').getByText('7 dias', { exact: true }));
+    const grafico = p.getByRole('heading', { name: 'Treinos concluídos por semana' });
+    await grafico.scrollIntoViewIfNeeded();
+    await pausa(1250);
     const resumo = p.locator('#graficosRegistrosProf summary').filter({ hasText: /^Registros por dia$/ });
     await clicar(resumo);
     const secao = resumo.locator('..');
@@ -240,7 +248,7 @@ async function navegarMapa(p) {
   assert.ok(destino);
   assert.equal(new URL(await waze.getAttribute('href')).searchParams.get('ll'), destino);
 
-  await p.context().grantPermissions(['geolocation'], { origin: config.url });
+  await p.context().grantPermissions(['geolocation'], { origin: new URL(config.url).origin });
   const [latitude, longitude] = destino.split(',').map(Number);
   await p.context().setGeolocation({ latitude: latitude + 0.003, longitude, accuracy: 15 });
   const iniciar = d.locator('[data-trajeto-acao]');

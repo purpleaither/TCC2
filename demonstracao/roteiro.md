@@ -1,4 +1,20 @@
-# Roteiro acadêmico · Autonomia em Movimento
+# Roteiro de gravação · Autonomia em Movimento
+
+A montagem começa com uma abertura curta, segue pelas cenas do fisioterapeuta e termina com as cenas do paciente. As interações são gravadas na versão do código incorporada à branch de gravação. O banco descartável oferece contas vinculadas e históricos fictícios.
+
+| Perfil e sequência | Cobertura do roteiro anterior | Comportamento registrado na montagem |
+| --- | --- | --- |
+| Fisioterapeuta · painel e plano | Seleção do paciente, cadastro manual e criação | Selecionar paciente vinculado, configurar dois exercícios e recomendar prática ao ar livre. Abrir o plano salvo, alterar orientação e número de séries e confirmar o salvamento. |
+| Fisioterapeuta · biblioteca | Busca na ExerciseBank e vídeo quando disponível | Usar a biblioteca respiratória implementada em `data/respiratorio.js`, filtrar por nome, selecionar a técnica e parametrizar ciclos e frequência. O fornecedor externo tem reteste adiado por decisão do projeto, conforme [limitações](../docs/LIMITACOES.md). |
+| Fisioterapeuta · regras | Na branch anterior, apenas abertura do painel | Criar condição sobre o diário, escolher a ação de substituição, preencher a prescrição alternativa e ativar a regra. |
+| Fisioterapeuta · acompanhamento | Filtro de período, gráficos e captura separada da tabela | Filtrar por período, consultar gráficos, abrir os registros diários, percorrer a tabela na horizontal e conferir o download CSV. |
+| Paciente · início e acessibilidade | Abertura do painel de acessibilidade | Alterar tamanho de texto, tema, contraste e animações. Restaurar as preferências. |
+| Paciente · diário e adaptação | Preenchimento do diário e consulta de sintomas | Enviar o diário, observar a troca de exercício na tela inicial e abrir o exercício alternativo no treino do dia. |
+| Paciente · correção | Consulta do histórico | Abrir o registro no calendário, consultar o contexto ambiental disponível, corrigir a dor e confirmar que o exercício original voltou ao treino. |
+| Paciente · parques e navegação | Mapa de parques, zoom, atalhos e abertura de trajeto | Consultar parques a partir da indicação do profissional, escolher região e parque, navegar no mapa com teclado e zoom e exibir instruções a pé com uma posição de demonstração. |
+| Paciente · treino, histórico e conta | Conclusão, calendário, orientações e conta | Registrar a conclusão, abrir a ficha do dia pelo calendário e consultar orientações e conta. |
+
+## Roteiro acadêmico original
 
 O vídeo tem duração prevista de **5 min 21 s**, com 15 páginas em 16:9. A duração efetiva dos clipes aparece no manifesto de cada execução. A composição é silenciosa e todo o conteúdo explicativo é para leitura. Os textos de tela constam em [cenas.json](cenas.json).
 
