@@ -52,7 +52,7 @@ async function instalacaoVisual(p) {
 
 const legendas = {
   'Painel e seleção do paciente': 'O fisioterapeuta seleciona um paciente vinculado.',
-  'Criação de plano e prescrição': 'O fisioterapeuta cria o plano e prescreve os exercícios.',
+  'Cadastro manual de um exercício': 'O fisioterapeuta inclui um exercício manualmente no plano.',
   'Edição do plano e do exercício': 'As orientações do plano e as séries podem ser ajustadas.',
   'Biblioteca de exercícios': 'A busca encontra técnicas na biblioteca respiratória.',
   'Regra personalizada e substituição': 'Uma regra pode substituir um exercício com base no diário.',
@@ -64,7 +64,7 @@ const legendas = {
   'Histórico e correção de sintomas': 'O diário pode ser corrigido pelo histórico.',
   'Exercício prescrito e busca de parques': 'A prescrição ao ar livre permite buscar parques próximos.',
   'Mapa e navegação a pé': 'O mapa mostra o trajeto e as instruções de caminhada.',
-  'Vídeo de exercício da ExerciseBank': 'A demonstração do exercício é reproduzida na tela do treino.',
+  'Vídeo de exercício da ExerciseBank': 'A ExerciseBank oferece vídeos de demonstração dos exercícios.',
   'Treino diário e confirmação': 'O paciente percorre os exercícios e registra a conclusão.',
   'Calendário de atividades': 'O calendário dá acesso à ficha do treino concluído.',
   'Orientações de autocuidado': 'O paciente consulta as orientações de autocuidado.',
@@ -116,7 +116,7 @@ async function conta(browser, perfil) {
   return p;
 }
 
-async function profissional(p, gravar) {
+async function profissional(p, gravar, inserirVideo) {
   await gravar('Painel e seleção do paciente', async () => {
     const paciente = p.locator('#pacienteProf');
     await paciente.hover();
@@ -125,15 +125,17 @@ async function profissional(p, gravar) {
     await p.locator('#acoesPacienteProf').waitFor();
   });
 
-  await gravar('Criação de plano e prescrição', async () => {
+  await gravar('Cadastro manual de um exercício', async () => {
     await f.editor(p, nome, titulo, true);
     await f.manual(p, true, true);
-    await clicar(botao(p.locator('#page-editor-prof'), '+ Adicionar exercícios'));
-    await f.manual(p, false, false, alternativo);
-    await clicar(botao(p.locator('#page-editor-prof'), '+ Adicionar exercícios'));
-    await f.manual(p, false, false, suspenso);
-    await f.salvarPlano(p, titulo);
   });
+  await inserirVideo();
+
+  for (const exercicio of [alternativo, suspenso]) {
+    await botao(p.locator('#page-editor-prof'), '+ Adicionar exercícios').click();
+    await f.manual(p, false, false, exercicio);
+  }
+  await f.salvarPlano(p, titulo);
 
   await gravar('Edição do plano e do exercício', async () => {
     await clicar(botao(f.cartaoPlano(p, titulo), 'Editar'));
@@ -288,9 +290,8 @@ async function navegarMapa(p) {
   await clicar(botao(d, 'Fechar'));
 }
 
-async function prescreverVideo(p) {
-  const plano = 'Demonstração de exercício com vídeo';
-  await f.editor(p, 'Paciente fictício B', plano, false);
+async function abrirVideoExerciseBank(p) {
+  await f.editor(p, nome, 'Demonstração de exercício com vídeo', false);
   await p.locator('#abrirBibliotecaPlano').click();
   const [catalogo] = await Promise.all([
     p.waitForResponse(resposta => new URL(resposta.url()).pathname === '/api/exercisebank' &&
@@ -301,28 +302,23 @@ async function prescreverVideo(p) {
   const item = p.locator('#exercisebankResults .bank-result').filter({
     has: botao(p, 'Ver vídeo'),
   }).first();
-  await botao(item, 'Selecionar exercício').click();
-  await botao(p.locator('#exerciseConfigDialog'), 'Concluir inserção').click();
-  await botao(p.locator('#page-exercise-bank-prof.active'), 'Voltar ao plano').click();
-  await f.salvarPlano(p, plano);
+  await botao(item, 'Ver vídeo').click();
+  const video = item.locator('video');
+  await video.waitFor({ timeout: 22000 });
+  await video.scrollIntoViewIfNeeded();
+  await p.waitForFunction(() => Array.from(document.querySelectorAll('#exercisebankResults video'))
+    .some(midia => midia.currentTime > 0.2 && !midia.paused));
 }
 
-async function inserirVideoExerciseBank(browser, prescrito, pasta, clipes) {
-  if (prescrito) {
+async function inserirVideoExerciseBank(browser, pasta, clipes) {
+  if (process.env.DEMO_EXERCISEBANK_ATIVA === '1') {
     let p;
     try {
-      p = await conta(browser, 'PACIENTEDOIS');
-      await p.locator('#homeBtnExercicios').click();
-      const video = p.locator('.patient-exercise-video video');
-      await video.waitFor({ timeout: 22000 });
-      await video.scrollIntoViewIfNeeded();
-      await p.waitForFunction(() => {
-        const midia = document.querySelector('.patient-exercise-video video');
-        return midia?.currentTime > 0.2 && !midia.paused;
-      });
+      p = await conta(browser, 'FISIO');
+      await abrirVideoExerciseBank(p);
       await registrar('Vídeo de exercício da ExerciseBank', p, () => pausa(6000),
-        { pasta, clipes, perfil: 'Paciente' });
-      return 'captura ao vivo no treino do paciente fictício';
+        { pasta, clipes, perfil: 'Fisioterapeuta' });
+      return 'captura ao vivo na biblioteca profissional';
     } catch {
       console.log('Reprodução ao vivo da ExerciseBank indisponível. Verificando a gravação anterior.');
     } finally {
@@ -344,7 +340,7 @@ async function inserirVideoExerciseBank(browser, prescrito, pasta, clipes) {
   return 'trecho de reprodução real na biblioteca, gravado em 30/11/2026';
 }
 
-async function paciente(p, gravar, inserirVideo) {
+async function paciente(p, gravar) {
   await gravar('Início e acessibilidade', () => acessibilidade(p));
   await gravar('Diário de sintomas', () => f.diario(p));
   await gravar('Adaptação do treino de hoje', async () => {
@@ -376,7 +372,6 @@ async function paciente(p, gravar, inserirVideo) {
   await gravar('Mapa e navegação a pé', () => navegarMapa(p));
 
   await menu(p, 'Início', 'inicio');
-  await inserirVideo();
   await gravar('Treino diário e confirmação', () => f.treino(p));
   await gravar('Calendário de atividades', () => f.historico(p, false, titulo));
   await clicar(p.locator('#climaSheet.open .bottom-sheet-close'));
@@ -406,7 +401,6 @@ async function executar() {
       <p>Fisioterapeuta e paciente</p><p>Contas e dados fictícios</p></main></html>`);
     await registrar('Abertura', capa, () => pausa(2100), { pasta, clipes });
     await capa.close();
-    let prescrito = false;
     let origemExerciseBank;
     for (const [perfil, nomePerfil, fluxo] of [
       ['FISIO', 'Fisioterapeuta', profissional],
@@ -416,16 +410,8 @@ async function executar() {
       try {
         const gravar = (cena, acao) => registrar(cena, p, acao, { pasta, clipes, perfil: nomePerfil });
         await fluxo(p, gravar, async () => {
-          origemExerciseBank = await inserirVideoExerciseBank(browser, prescrito, pasta, clipes);
+          origemExerciseBank = await inserirVideoExerciseBank(browser, pasta, clipes);
         });
-        if (perfil === 'FISIO' && process.env.DEMO_EXERCISEBANK_ATIVA === '1') {
-          try {
-            await prescreverVideo(p);
-            prescrito = true;
-          } catch {
-            console.log('Prescrição de vídeo ao vivo indisponível. Verificando a gravação anterior.');
-          }
-        }
       } finally {
         await p.context().close();
       }

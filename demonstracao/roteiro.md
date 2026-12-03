@@ -4,7 +4,9 @@ A montagem começa com uma abertura curta, segue pelas cenas do fisioterapeuta e
 
 | Perfil e sequência | Cobertura do roteiro anterior | Comportamento registrado na montagem |
 | --- | --- | --- |
-| Fisioterapeuta · painel e plano | Seleção do paciente, cadastro manual e criação | Selecionar paciente vinculado, configurar os exercícios e recomendar prática ao ar livre. Abrir o plano salvo, alterar orientação e número de séries e confirmar o salvamento. |
+| Fisioterapeuta · painel e cadastro manual | Seleção do paciente, cadastro manual e criação | Selecionar paciente vinculado, cadastrar um exercício manualmente e recomendar prática ao ar livre. |
+| Fisioterapeuta · vídeo da ExerciseBank | Reprodução mostrada anteriormente na biblioteca profissional | Mostrar o vídeo imediatamente após o cadastro manual. Se o serviço indisponibilizar a captura ao vivo, a montagem usa uma reprodução arquivada e registra sua origem no resumo do GitHub Actions. |
+| Fisioterapeuta · edição do plano | Criação e revisão do plano | Abrir o plano salvo, alterar orientação e número de séries e confirmar o salvamento. |
 | Fisioterapeuta · biblioteca | Busca na ExerciseBank e vídeo quando disponível | Usar a biblioteca respiratória implementada em `data/respiratorio.js`, filtrar por nome, selecionar a técnica e parametrizar ciclos e frequência. O fornecedor externo tem reteste adiado por decisão do projeto, conforme [limitações](../docs/LIMITACOES.md). |
 | Fisioterapeuta · regras | Na branch anterior, apenas abertura do painel | Criar condição sobre o diário, escolher a ação de substituição, preencher a prescrição alternativa e ativar as regras de troca e suspensão. |
 | Fisioterapeuta · acompanhamento | Filtro de período, gráficos e captura separada da tabela | Filtrar por período, consultar gráficos, abrir os registros diários, percorrer a tabela na horizontal e conferir o download CSV. |
@@ -12,7 +14,6 @@ A montagem começa com uma abertura curta, segue pelas cenas do fisioterapeuta e
 | Paciente · diário e adaptação | Preenchimento do diário e consulta de sintomas | Enviar o diário, observar a troca e a suspensão de exercícios na tela inicial e abrir o exercício alternativo no treino do dia. |
 | Paciente · correção | Consulta do histórico | Abrir o registro no calendário, consultar o contexto ambiental disponível, corrigir a dor e confirmar que o exercício original voltou ao treino. |
 | Paciente · parques e navegação | Mapa de parques, zoom, atalhos e abertura de trajeto | Consultar parques a partir da indicação do profissional, escolher região e parque, navegar no mapa com teclado e zoom e exibir instruções a pé com uma posição de demonstração. |
-| Paciente · vídeo de exercício | Reprodução mostrada anteriormente na biblioteca profissional | Mostrar um exercício real da ExerciseBank antes da conclusão do treino. Se o serviço indisponibilizar a captura ao vivo, a montagem usa uma reprodução arquivada e registra sua origem no resumo do GitHub Actions. |
 | Paciente · treino, histórico e conta | Conclusão, calendário, orientações e conta | Registrar a conclusão, abrir a ficha do dia pelo calendário e consultar orientações e conta. |
 
 ## Roteiro acadêmico original
