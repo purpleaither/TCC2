@@ -121,9 +121,9 @@ async function profissional(p, gravar) {
 
   await gravar('Criação de plano e prescrição', async () => {
     await f.editor(p, nome, titulo, true);
-    await f.manual(p, true, { arLivre: true });
+    await f.manual(p, true, true);
     await clicar(botao(p.locator('#page-editor-prof'), '+ Adicionar exercícios'));
-    await f.manual(p, false, { nome: alternativo });
+    await f.manual(p, false, false, alternativo);
     await f.salvarPlano(p, titulo);
   });
 

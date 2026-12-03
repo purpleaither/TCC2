@@ -75,20 +75,19 @@ async function editor(pagina, nome, titulo, gravando) {
   await botao(pagina, 'Adicionar manualmente').waitFor();
 }
 
-async function manual(pagina, gravando, aoArLivre = false) {
+async function manual(pagina, gravando, aoArLivre = false, nomeExercicio = exercicio) {
   await clicar(botao(pagina, 'Adicionar manualmente'));
   const dialogo = pagina.locator('#exerciseConfigDialog');
-  const campos = { customName: nome, series: '2', duration: '5 minutos', repetitions: '8', frequency: '2 vezes por semana' };
+  const campos = { customName: nomeExercicio, series: '2', duration: '5 minutos', repetitions: '8', frequency: '2 vezes por semana' };
   for (const [nome, valor] of Object.entries(campos)) {
     const campo = dialogo.locator('[name="' + nome + '"]');
     if (gravando) await digitar(campo, valor);
     else await campo.fill(valor);
   }
-  if (aoArLivre) await dialogo.locator('[name=indicacao_ar_livre]').check();
-  if (arLivre) await clicar(dialogo.locator('[name=indicacao_ar_livre]'));
+  if (aoArLivre) await clicar(dialogo.locator('[name=indicacao_ar_livre]'));
   await clicar(botao(dialogo, 'Concluir inserção'));
   await clicar(botao(pagina.locator('#page-exercise-source-prof.active'), 'Voltar ao plano'));
-  await pagina.locator('#resumoExerciciosPlano').getByText(nome, { exact: false }).waitFor();
+  await pagina.locator('#resumoExerciciosPlano').getByText(nomeExercicio, { exact: false }).waitFor();
 }
 
 function cartaoPlano(pagina, titulo) {
