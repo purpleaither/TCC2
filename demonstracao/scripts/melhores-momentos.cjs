@@ -1,0 +1,344 @@
+'use strict';
+
+const { strict: assert } = require('node:assert');
+const { appendFile, mkdtemp, mkdir, readFile, rm } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
+const { setTimeout: pausa } = require('node:timers/promises');
+
+process.env.DEMO_FORMATO = 'horizontal';
+process.env.DEMO_URL = 'http://127.0.0.1:8766/';
+const { chromium } = require('playwright');
+const config = require('../playwright.config.js');
+const f = require('./fluxos.cjs');
+const { converter, montar } = require('../processamento/mp4.cjs');
+
+const nome = 'Paciente fictício A';
+const titulo = 'Mobilidade e autonomia';
+const alternativo = 'Mobilidade de quadril';
+const regra = 'Ajuste por dor em repouso';
+const saida = path.resolve(__dirname, '../saida/autonomia-em-movimento.mp4');
+const { clicar, botao, menu, selecionar, digitar } = f;
+
+async function instalacaoVisual(p) {
+  await p.evaluate(() => {
+    const cursor = document.createElement('div');
+    cursor.setAttribute('aria-hidden', 'true');
+    Object.assign(cursor.style, {
+      position: 'fixed', top: '0', left: '0', zIndex: '2147483647',
+      pointerEvents: 'none', width: '18px', height: '18px', borderRadius: '50%',
+      background: '#006633', border: '2px solid white', opacity: '0',
+      boxShadow: '0 0 0 2px #003366', transition: 'transform 160ms ease-out',
+    });
+    document.body.append(cursor);
+    function mover(event) {
+      const host = event.target.closest?.('dialog[open]') || document.body;
+      if (cursor.parentNode !== host) host.append(cursor);
+      cursor.style.opacity = '1';
+      cursor.style.transform = `translate(${event.clientX - 9}px,${event.clientY - 9}px)`;
+    }
+    document.addEventListener('pointermove', mover, true);
+    document.addEventListener('pointerdown', event => {
+      mover(event);
+      cursor.animate([
+        { boxShadow: '0 0 0 3px #006633' },
+        { boxShadow: '0 0 0 17px #00663300' },
+      ], { duration: 460, easing: 'ease-out' });
+    }, true);
+  });
+}
+
+async function cabecalho(p, perfil, tituloCena) {
+  await p.evaluate(({ perfil, tituloCena }) => {
+    let titulo = document.querySelector('#gravacao-capitulo');
+    if (!titulo) {
+      titulo = document.createElement('aside');
+      titulo.id = 'gravacao-capitulo';
+      titulo.setAttribute('aria-hidden', 'true');
+      Object.assign(titulo.style, {
+        position: 'fixed', top: '110px', left: '28px', width: '300px', padding: '20px 20px 22px',
+        color: '#003366', background: '#f3f8f4', borderTop: '5px solid #006633',
+        borderRadius: '4px', font: 'bold 27px/1.18 system-ui', pointerEvents: 'none', zIndex: '9',
+      });
+      document.body.append(titulo);
+    }
+    const papel = document.createElement('span');
+    papel.textContent = perfil;
+    Object.assign(papel.style, {
+      display: 'block', marginBottom: '10px', color: '#006633', font: '600 15px/1.2 system-ui',
+    });
+    titulo.replaceChildren(papel, document.createTextNode(tituloCena));
+  }, { perfil, tituloCena });
+}
+
+async function escolher(campo, valor) {
+  await campo.scrollIntoViewIfNeeded();
+  await campo.hover();
+  await pausa(160);
+  await campo.selectOption(valor);
+  await pausa(440);
+}
+
+async function registrar(cena, p, acao, contexto) {
+  const { pasta, clipes, perfil } = contexto;
+  const indice = String(clipes.length + 1).padStart(2, '0');
+  const origem = path.join(pasta, indice + '.webm');
+  const destino = path.join(pasta, indice + '.mp4');
+  console.log(`Cena ${indice} · ${cena}`);
+  if (perfil) await cabecalho(p, perfil, cena);
+  await p.screencast.start({ path: origem, size: config.viewport, fps: 30 });
+  try {
+    await pausa(650);
+    await acao();
+    await pausa(1950);
+  } catch (erro) {
+    throw Error(cena + ': ' + erro.message, { cause: erro });
+  } finally {
+    await p.screencast.stop();
+  }
+  converter(origem, destino, config.resolucao, 2, { verificarFrames: false });
+  clipes.push(destino);
+}
+
+async function conta(browser, perfil) {
+  assert.match(process.env['TEST_' + perfil + '_EMAIL'] || '', /^(fisio|paciente|pacientedois)@example\.com$/);
+  const contexto = await browser.newContext(config.context);
+  contexto.setDefaultTimeout(17000);
+  const p = await contexto.newPage();
+  await f.entrar(p, perfil);
+  await instalacaoVisual(p);
+  return p;
+}
+
+async function profissional(p, gravar) {
+  await gravar('Painel e seleção do paciente', async () => {
+    await selecionar(p, '#pacienteProf', nome);
+    await p.locator('#acoesPacienteProf').waitFor();
+  });
+
+  await gravar('Criação de plano e prescrição', async () => {
+    await f.editor(p, nome, titulo, true);
+    await f.manual(p, true, { arLivre: true });
+    await clicar(botao(p.locator('#page-editor-prof'), '+ Adicionar exercícios'));
+    await f.manual(p, false, { nome: alternativo });
+    await f.salvarPlano(p, titulo);
+  });
+
+  await gravar('Edição do plano e do exercício', async () => {
+    await clicar(botao(f.cartaoPlano(p, titulo), 'Editar'));
+    await p.locator('#orientacoesPlanoProf').waitFor();
+    const orientacao = 'Plano fictício revisado para o acompanhamento.';
+    await digitar(p.locator('#orientacoesPlanoProf'), orientacao);
+    await clicar(botao(p.locator('#resumoExerciciosPlano'), 'Editar exercício').first());
+    await digitar(p.locator('#exerciseConfigRow [name=series]'), '3');
+    await clicar(botao(p.locator('#exerciseConfigDialog'), 'Concluir inserção'));
+    await f.salvarPlano(p, titulo);
+    await f.cartaoPlano(p, titulo).getByText(orientacao).waitFor();
+  });
+
+  await gravar('Biblioteca de exercícios', async () => {
+    await clicar(p.locator('#createPlanEntry'));
+    await p.locator('#nomePlanoProf').fill('Plano respiratório fictício');
+    await clicar(p.locator('#avancarPlanoProf'));
+    await clicar(botao(p.locator('#etapaCategoriaPlano'), 'Respiratório'));
+    await clicar(p.locator('#abrirBibliotecaPlano'));
+    await p.locator('#dominioBiblioteca').locator('option:checked').filter({ hasText: 'Respiratório' }).waitFor({ state: 'attached' });
+    await digitar(p.locator('#exercisebankQuery'), 'diafragmática');
+    const item = p.locator('#exercisebankResults .bank-result').filter({ hasText: 'Respiração Diafragmática' });
+    await item.waitFor();
+    await pausa(1300);
+    await clicar(botao(item, 'Selecionar exercício'));
+    await p.locator('#exerciseConfigDialog').getByText('Ciclos respiratórios').waitFor();
+    await pausa(1300);
+    await clicar(botao(p.locator('#exerciseConfigDialog'), 'Concluir inserção'));
+    await clicar(botao(p.locator('#page-exercise-bank-prof'), 'Voltar ao plano'));
+    await p.locator('#resumoExerciciosPlano').getByText('Respiração Diafragmática').waitFor();
+  });
+
+  await menu(p, 'Painel profissional', 'profissional');
+  await selecionar(p, '#pacienteProf', nome);
+  await gravar('Regra personalizada e ação adaptativa', async () => {
+    await clicar(botao(p.locator('#page-profissional'), 'Gerenciar regras'));
+    const painel = p.locator('#regrasPersonalizadas');
+    await clicar(botao(painel, 'Nova regra'));
+    await digitar(painel.getByLabel('Nome', { exact: true }), regra);
+    await escolher(painel.getByLabel('SE - variável'), 'pain_rest');
+    await escolher(painel.getByLabel('Condição'), 'gte');
+    await escolher(painel.getByLabel('Valor', { exact: true }), '4');
+    await escolher(painel.getByLabel('ENTÃO - ação'), 'substituir_exercicio');
+    const original = painel.getByLabel('Exercício original', { exact: true });
+    await original.getByRole('option', { name: f.exercicio, exact: true, includeHidden: true }).waitFor({ state: 'attached' });
+    await escolher(original, { label: f.exercicio });
+    await escolher(painel.getByLabel('Exercício alternativo do plano', { exact: true }), { label: alternativo });
+    await digitar(painel.getByLabel('Conteúdo', { exact: true }), 'Use a alternativa combinada na consulta.');
+    for (const [campo, valor] of [
+      ['Séries', '2'], ['Repetições', '8'], ['Frequência', '1 vez hoje'],
+      ['Instruções', 'Execute no ritmo orientado pelo fisioterapeuta.'],
+    ]) await painel.getByLabel(campo, { exact: true }).fill(valor);
+    await clicar(botao(painel, 'Criar regra'));
+    await painel.getByText(regra + ' - Desativada', { exact: true }).waitFor();
+    await clicar(botao(painel, 'Ativar'));
+    await painel.getByText(regra + ' - Ativa', { exact: true }).waitFor();
+  });
+
+  await gravar('Acompanhamento e exportação CSV', async () => {
+    await menu(p, 'Registros dos pacientes', 'registros-prof');
+    await selecionar(p, '#pacienteRegistrosProf', nome);
+    await clicar(p.locator('#periodoAcompanhamento:enabled').getByText('7 dias', { exact: true }));
+    const resumo = p.locator('#graficosRegistrosProf summary').filter({ hasText: /^Registros por dia$/ });
+    await clicar(resumo);
+    const secao = resumo.locator('..');
+    const tabela = secao.getByRole('region');
+    await tabela.locator('tbody tr').first().waitFor();
+    await tabela.scrollIntoViewIfNeeded();
+    await pausa(1500);
+    await tabela.evaluate(el => el.scrollTo({ left: el.scrollWidth * 0.55, behavior: 'smooth' }));
+    await pausa(1450);
+    await tabela.evaluate(el => el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }));
+    await pausa(1650);
+    const baixado = p.waitForEvent('download');
+    await clicar(botao(secao, 'Baixar tabela (CSV)'));
+    const csv = await baixado;
+    assert.equal(csv.suggestedFilename(), 'registros-por-dia.csv');
+    assert.match(await readFile(await csv.path(), 'utf8'), /Dor parado.*Treino concluído/);
+    await csv.delete();
+  });
+}
+
+async function acessibilidade(p) {
+  await clicar(p.locator('#abrirAcessibilidade'));
+  await escolher(p.locator('#preferenciaTexto'), '125');
+  assert.equal(await p.locator('html').getAttribute('data-texto'), '125');
+  await escolher(p.locator('#preferenciaTema'), 'escuro');
+  await clicar(p.getByLabel('Alto contraste', { exact: true }));
+  await clicar(p.getByLabel('Reduzir animações', { exact: true }));
+  await pausa(1700);
+  await clicar(botao(p.locator('#painelAcessibilidade'), 'Restaurar configurações padrão'));
+  await clicar(p.locator('#abrirAcessibilidade'));
+}
+
+async function abrirMapa(p) {
+  await clicar(p.locator('#verParquesProximos'));
+  const d = p.locator('#parquesDialog');
+  const regiao = d.locator('#regiaoGuiaArLivre');
+  await regiao.locator('option').filter({ hasText: /^Plano Piloto$/ }).waitFor({ state: 'attached' });
+  await escolher(regiao, { label: 'Plano Piloto' });
+}
+
+async function navegarMapa(p) {
+  const d = p.locator('#parquesDialog');
+  const mapa = d.locator('.guia-mapa-superficie');
+  await clicar(d.getByRole('button', { name: 'Aumentar zoom', exact: true }));
+  await mapa.press('ArrowRight');
+  await pausa(1100);
+  const seletor = d.locator('#parqueSelecionado');
+  await seletor.locator('option').nth(1).waitFor({ state: 'attached' });
+  await escolher(seletor, { index: 1 });
+  const google = d.getByRole('link', { name: 'Google Maps' });
+  const waze = d.getByRole('link', { name: 'Waze' });
+  const destino = new URL(await google.getAttribute('href')).searchParams.get('destination');
+  assert.ok(destino);
+  assert.equal(new URL(await waze.getAttribute('href')).searchParams.get('ll'), destino);
+
+  await p.context().grantPermissions(['geolocation'], { origin: config.url });
+  const [latitude, longitude] = destino.split(',').map(Number);
+  await p.context().setGeolocation({ latitude: latitude + 0.003, longitude, accuracy: 15 });
+  const iniciar = d.locator('[data-trajeto-acao]');
+  await clicar(iniciar);
+  const instrucao = d.locator('[data-trajeto-instrucao][data-icon]:not([data-icon=""])');
+  await instrucao.waitFor({ timeout: 12000 });
+  await instrucao.scrollIntoViewIfNeeded();
+  await pausa(2300);
+  await clicar(iniciar);
+  await d.getByText('Trajeto encerrado.', { exact: true }).waitFor();
+  await clicar(botao(d, 'Fechar'));
+}
+
+async function paciente(p, gravar) {
+  await gravar('Início e acessibilidade', () => acessibilidade(p));
+  await gravar('Diário de sintomas', () => f.diario(p));
+  await gravar('Adaptação do treino de hoje', async () => {
+    const indicacao = p.locator('#orientacoesPersonalizadas');
+    await indicacao.getByText(f.exercicio + ' - Substituído por ' + alternativo, { exact: true }).waitFor();
+    await indicacao.scrollIntoViewIfNeeded();
+    await pausa(1600);
+    await clicar(p.locator('#homeBtnExercicios'));
+    await p.locator('.patient-exercise-title').filter({ hasText: alternativo }).waitFor();
+  });
+
+  await gravar('Histórico e correção de sintomas', async () => {
+    await f.historico(p, true);
+    await pausa(1100);
+    await clicar(p.locator('#sheetCorrigirRegistro'));
+    await escolher(p.locator('#corrigir-pain_rest'), '3');
+    await clicar(p.locator('#corrigirRegistroSalvar'));
+    await p.locator('#corrigirRegistroDialog').waitFor({ state: 'hidden' });
+    await p.locator('#authFlash').filter({ hasText: 'Registro corrigido' }).waitFor();
+  });
+
+  await clicar(p.locator('#homeBtnExercicios'));
+  await p.locator('.patient-exercise-title').filter({ hasText: f.exercicio }).waitFor();
+  await gravar('Exercício prescrito e busca de parques', () => abrirMapa(p));
+  await p.locator('#parquesDialog .guia-mapa-superficie').waitFor({ timeout: 24000 });
+  await gravar('Mapa e navegação a pé', () => navegarMapa(p));
+
+  await menu(p, 'Início', 'inicio');
+  await gravar('Treino diário e confirmação', () => f.treino(p));
+  await gravar('Calendário de atividades', () => f.historico(p, false, titulo));
+  await clicar(p.locator('#climaSheet.open .bottom-sheet-close'));
+  await gravar('Orientações de autocuidado', async () => {
+    await menu(p, 'Orientações', 'orientacoes');
+    await p.locator('#page-orientacoes .card').last().scrollIntoViewIfNeeded();
+  });
+  await gravar('Área da conta', () => menu(p, 'Minha conta', 'contatos'));
+}
+
+async function executar() {
+  const resposta = await fetch(new URL('/api/database-config', config.url));
+  assert.equal((await resposta.json()).url, 'http://127.0.0.1:54321', 'Banco descartável obrigatório');
+  await mkdir(path.dirname(saida), { recursive: true });
+  await rm(saida, { force: true });
+  const pasta = await mkdtemp(path.join(tmpdir(), 'autonomia-video-'));
+  const clipes = [];
+  let browser;
+  try {
+    browser = await chromium.launch(config.launch);
+    const capa = await browser.newPage({ viewport: config.viewport, deviceScaleFactor: 1 });
+    await capa.setContent(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>
+      *{box-sizing:border-box}body{margin:0;background:#f3f8f4;color:#003366;font:28px system-ui}
+      main{width:1160px;margin:230px auto;padding:64px 72px;background:white;border-top:12px solid #006633}
+      h1{font-size:76px;line-height:1.04;margin:20px 0 32px}p{margin:12px 0}.linha{color:#006633;font-weight:650}
+      </style><main><p class="linha">Demonstração da plataforma</p><h1>Autonomia em Movimento</h1>
+      <p>Fisioterapeuta e paciente</p><p>Contas e dados fictícios</p></main></html>`);
+    await registrar('Abertura', capa, () => pausa(2100), { pasta, clipes });
+    await capa.close();
+    for (const [perfil, nomePerfil, fluxo] of [
+      ['FISIO', 'Fisioterapeuta', profissional],
+      ['PACIENTE', 'Paciente', paciente],
+    ]) {
+      const p = await conta(browser, perfil);
+      try {
+        await fluxo(p, (cena, acao) => registrar(cena, p, acao, { pasta, clipes, perfil: nomePerfil }));
+      } finally {
+        await p.context().close();
+      }
+    }
+
+    const video = montar(clipes, saida, config.resolucao, pasta);
+    const resumo = `MP4 conferido · ${video.largura} × ${video.altura} · ${video.fps} FPS · ${video.segundos.toFixed(1)} s · ${clipes.length} cenas`;
+    console.log(resumo);
+    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, resumo + '\n');
+  } finally {
+    await browser?.close();
+    await rm(pasta, { recursive: true, force: true });
+  }
+}
+
+executar().catch(erro => {
+  let erroSeguro = erro.message.split('\n').slice(0, 12).join('\n');
+  for (const [chave, valor] of Object.entries(process.env)) {
+    if (/^TEST_.*_(?:EMAIL|PASSWORD)$/.test(chave) && valor) erroSeguro = erroSeguro.replaceAll(valor, '[oculto]');
+  }
+  console.error(erroSeguro);
+  process.exitCode = 1;
+});

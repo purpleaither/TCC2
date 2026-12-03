@@ -5,7 +5,7 @@ const viewport = celular ? { width: 432, height: 768 } : { width: 1920, height: 
 const resolucao = celular ? { width: 1080, height: 1920 } : viewport;
 
 module.exports = {
-  url: 'https://tcc2-lime.vercel.app/',
+  url: process.env.DEMO_URL || 'https://tcc2-lime.vercel.app/',
   celular,
   resolucao,
   viewport,

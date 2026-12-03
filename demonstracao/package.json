@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "scripts": {
     "gravar": "node scripts/gravar.cjs",
-    "base": "node scripts/gravar.cjs --base"
+    "base": "node scripts/gravar.cjs --base",
+    "melhores-momentos": "node scripts/melhores-momentos.cjs"
   },
   "type": "commonjs",
   "dependencies": {

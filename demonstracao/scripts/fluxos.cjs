@@ -6,8 +6,8 @@ const exercicio = 'Mobilidade de tornozelo';
 const orientacao = 'Exemplo fictício para demonstrar o preenchimento do plano.';
 
 async function abrir(pagina) {
-  const resposta = await pagina.goto(config.url, { waitUntil: 'load' });
-  if (!resposta?.ok()) throw Error('A página publicada não respondeu com sucesso.');
+  const resposta = await pagina.goto(config.url, { waitUntil: 'domcontentloaded' });
+  if (!resposta?.ok()) throw Error('A página não respondeu com sucesso.');
   await pagina.locator('#page-login.active #loginSubmit:enabled').waitFor();
   await pagina.evaluate(() => document.fonts.ready.then(() => undefined));
 }
@@ -78,16 +78,17 @@ async function editor(pagina, nome, titulo, gravando) {
 async function manual(pagina, gravando, aoArLivre = false) {
   await clicar(botao(pagina, 'Adicionar manualmente'));
   const dialogo = pagina.locator('#exerciseConfigDialog');
-  const campos = { customName: exercicio, series: '2', duration: '5 minutos', repetitions: '8', frequency: '2 vezes por semana' };
+  const campos = { customName: nome, series: '2', duration: '5 minutos', repetitions: '8', frequency: '2 vezes por semana' };
   for (const [nome, valor] of Object.entries(campos)) {
     const campo = dialogo.locator('[name="' + nome + '"]');
     if (gravando) await digitar(campo, valor);
     else await campo.fill(valor);
   }
   if (aoArLivre) await dialogo.locator('[name=indicacao_ar_livre]').check();
+  if (arLivre) await clicar(dialogo.locator('[name=indicacao_ar_livre]'));
   await clicar(botao(dialogo, 'Concluir inserção'));
   await clicar(botao(pagina.locator('#page-exercise-source-prof.active'), 'Voltar ao plano'));
-  await pagina.locator('#resumoExerciciosPlano').getByText(exercicio, { exact: false }).waitFor();
+  await pagina.locator('#resumoExerciciosPlano').getByText(nome, { exact: false }).waitFor();
 }
 
 function cartaoPlano(pagina, titulo) {
@@ -99,7 +100,7 @@ async function salvarPlano(pagina, titulo) {
   const falha = pagina.locator('#authFlash').filter({ hasText: 'Não foi possível salvar o plano' });
   const respostas = [];
   const observar = resposta => {
-    const tabela = new URL(resposta.url()).pathname.match(/\/rest\/v1\/(care_plans|plan_exercises)$/);
+    const tabela = new URL(resposta.url()).pathname.match(/\/rest\/v1\/(care_plans|plan_exercises|rpc\/salvar_plano)$/);
     if (tabela && resposta.request().method() === 'POST') respostas.push(tabela[1] + ' HTTP ' + resposta.status());
   };
   pagina.on('response', observar);
@@ -157,13 +158,13 @@ async function biblioteca(pagina) {
   await pagina.locator('#resumoExerciciosPlano').getByText(nome, { exact: false }).waitFor();
 }
 
-async function diario(pagina) {
+async function diario(pagina, dorParado = '4') {
   await menu(pagina, 'Registro de sintomas', 'sintomas');
   const painel = pagina.locator('#page-sintomas');
   const proximo = painel.locator('#diarioProximo');
   const salvar = painel.locator('#diarioSalvar');
   const escolhas = [
-    ['#dorParadoComparacao', '4'], ['#dorMovimentoComparacao', '6'],
+    ['#dorParadoComparacao', dorParado], ['#dorMovimentoComparacao', '6'],
     ['#rigidezOptions', 'Moderada'], ['#fadigaOptions', 'Leve'],
     ['#humorOptions', 'Desanimado'], ['#atividadeOptions', 'Moderada'], ['#atipicoOptions', 'Não'],
   ];
@@ -231,5 +232,5 @@ async function historico(pagina, sintomas, titulo) {
   }
 }
 
-module.exports = { abrir, entrar, clicar, botao, menu, selecionar, editor, manual, salvarPlano,
+module.exports = { exercicio, cartaoPlano, digitar, abrir, entrar, clicar, botao, menu, selecionar, editor, manual, salvarPlano,
   excluirPlano, biblioteca, diario, treino, historico };

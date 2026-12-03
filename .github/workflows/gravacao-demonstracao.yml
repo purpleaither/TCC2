@@ -1,37 +1,18 @@
 name: Gravação demonstrativa do TCC II
 on:
   workflow_dispatch:
-    inputs:
-      cenas:
-        description: 'IDs separados por vírgula, ou todas'
-        type: string
-        default: todas
-      formato:
-        description: 'Enquadramento da gravação'
-        type: choice
-        options:
-          - celular
-          - horizontal
-        default: celular
-      canva:
-        description: 'Enviar cada MP4 verificado ao Canva quando autorizado'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: gravacao-demonstracao-publicada
+  group: gravacao-demonstracao-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   gravar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    defaults:
-      run:
-        working-directory: demonstracao
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -40,29 +21,31 @@ jobs:
           cache: npm
           cache-dependency-path: demonstracao/package-lock.json
       - name: Preparar Playwright e FFmpeg
+        working-directory: demonstracao
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          if ! command -v ffmpeg >/dev/null; then
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y ffmpeg
           fi
-      - name: Gravar, verificar e enviar clipes autorizados
-        env:
-          DEMO_CENAS: ${{ inputs.cenas }}
-          DEMO_FORMATO: ${{ inputs.formato }}
-          DEMO_CANVA: ${{ inputs.canva }}
-          TEST_FISIO_EMAIL: ${{ secrets.TEST_FISIO_EMAIL }}
-          TEST_FISIO_PASSWORD: ${{ secrets.TEST_FISIO_PASSWORD }}
-          TEST_PACIENTE_EMAIL: ${{ secrets.TEST_PACIENTE_EMAIL }}
-          TEST_PACIENTE_PASSWORD: ${{ secrets.TEST_PACIENTE_PASSWORD }}
-          CANVA_ACCESS_TOKEN: ${{ secrets.CANVA_ACCESS_TOKEN }}
-        run: npm run gravar -- "$DEMO_CENAS"
-      - name: Disponibilizar clipes, manifesto e base editável
-        if: always()
+      - name: Inicializar banco descartável com identidades fictícias
+        uses: ./.github/actions/banco-ficticio
+      - name: Servir o commit e gravar os melhores momentos
+        run: |
+          test "$TCC_SUPABASE_URL" = http://127.0.0.1:54321
+          test -n "$TCC_SUPABASE_PUBLIC_KEY"
+          node tests/auditoria/candidata.mjs > "$RUNNER_TEMP/gravacao-servidor.log" 2>&1 &
+          servidor=$!
+          trap 'kill "$servidor" 2>/dev/null || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-max-time 20 http://127.0.0.1:8766/ -o "$RUNNER_TEMP/gravacao-index.html"
+          cmp index.html "$RUNNER_TEMP/gravacao-index.html"
+          npm --prefix demonstracao run melhores-momentos
+      - name: Disponibilizar o MP4 consolidado
         uses: actions/upload-artifact@v4
         with:
-          name: demonstracao-tcc-${{ github.run_id }}-${{ github.run_attempt }}
-          path: demonstracao/saida/
+          name: autonomia-em-movimento-full-hd
+          path: demonstracao/saida/autonomia-em-movimento.mp4
           if-no-files-found: error
-          retention-days: 14
+          compression-level: 0
+          retention-days: 30
