@@ -16,7 +16,9 @@ const { converter, montar } = require('../processamento/mp4.cjs');
 const nome = 'Paciente fictício A';
 const titulo = 'Mobilidade e autonomia';
 const alternativo = 'Mobilidade de quadril';
+const suspenso = 'Mobilidade de joelho';
 const regra = 'Ajuste por dor em repouso';
+const regraSuspensao = 'Pausa de exercício por dor';
 const saida = path.resolve(__dirname, '../saida/autonomia-em-movimento.mp4');
 const { clicar, botao, menu, selecionar, digitar } = f;
 
@@ -124,6 +126,8 @@ async function profissional(p, gravar) {
     await f.manual(p, true, true);
     await clicar(botao(p.locator('#page-editor-prof'), '+ Adicionar exercícios'));
     await f.manual(p, false, false, alternativo);
+    await clicar(botao(p.locator('#page-editor-prof'), '+ Adicionar exercícios'));
+    await f.manual(p, false, false, suspenso);
     await f.salvarPlano(p, titulo);
   });
 
@@ -147,6 +151,8 @@ async function profissional(p, gravar) {
     await clicar(p.locator('#abrirBibliotecaPlano'));
     await p.locator('#dominioBiblioteca').locator('option:checked').filter({ hasText: 'Respiratório' }).waitFor({ state: 'attached' });
     await digitar(p.locator('#exercisebankQuery'), 'diafragmática');
+    await clicar(p.locator('#exercisebankRefresh'));
+    assert.equal(await p.locator('#exercisebankResults .bank-result').count(), 1);
     const item = p.locator('#exercisebankResults .bank-result').filter({ hasText: 'Respiração Diafragmática' });
     await item.waitFor();
     await pausa(1300);
@@ -162,9 +168,10 @@ async function profissional(p, gravar) {
 
   await menu(p, 'Painel profissional', 'profissional');
   await selecionar(p, '#pacienteProf', nome);
-  await gravar('Regra personalizada e ação adaptativa', async () => {
+  const regras = p.locator('#regrasPersonalizadas');
+  await gravar('Regra personalizada e substituição', async () => {
     await clicar(botao(p.locator('#page-profissional'), 'Gerenciar regras'));
-    const painel = p.locator('#regrasPersonalizadas');
+    const painel = regras;
     await clicar(botao(painel, 'Nova regra'));
     await digitar(painel.getByLabel('Nome', { exact: true }), regra);
     await escolher(painel.getByLabel('SE - variável'), 'pain_rest');
@@ -184,6 +191,20 @@ async function profissional(p, gravar) {
     await painel.getByText(regra + ' - Desativada', { exact: true }).waitFor();
     await clicar(botao(painel, 'Ativar'));
     await painel.getByText(regra + ' - Ativa', { exact: true }).waitFor();
+  });
+
+  await botao(regras, 'Nova regra').click();
+  await regras.getByLabel('Nome', { exact: true }).fill(regraSuspensao);
+  await regras.getByLabel('SE - variável').selectOption('pain_rest');
+  await regras.getByLabel('Valor', { exact: true }).selectOption('4');
+  await gravar('Suspensão de um exercício', async () => {
+    await escolher(regras.getByLabel('ENTÃO - ação'), 'suspender_exercicio');
+    await escolher(regras.getByLabel('Exercício original', { exact: true }), { label: suspenso });
+    await digitar(regras.getByLabel('Conteúdo', { exact: true }), 'Pause este exercício hoje.');
+    await clicar(botao(regras, 'Criar regra'));
+    await regras.getByText(regraSuspensao + ' - Desativada', { exact: true }).waitFor();
+    await clicar(botao(regras, 'Ativar'));
+    await regras.getByText(regraSuspensao + ' - Ativa', { exact: true }).waitFor();
   });
 
   await gravar('Acompanhamento e exportação CSV', async () => {
@@ -229,8 +250,9 @@ async function abrirMapa(p) {
   await clicar(p.locator('#verParquesProximos'));
   const d = p.locator('#parquesDialog');
   const regiao = d.locator('#regiaoGuiaArLivre');
-  await regiao.locator('option').filter({ hasText: /^Plano Piloto$/ }).waitFor({ state: 'attached' });
-  await escolher(regiao, { label: 'Plano Piloto' });
+  const local = 'Plano Piloto / Asa Norte';
+  await regiao.getByRole('option', { name: local, exact: true, includeHidden: true }).waitFor({ state: 'attached' });
+  await escolher(regiao, { label: local });
 }
 
 async function navegarMapa(p) {
@@ -240,8 +262,9 @@ async function navegarMapa(p) {
   await mapa.press('ArrowRight');
   await pausa(1100);
   const seletor = d.locator('#parqueSelecionado');
-  await seletor.locator('option').nth(1).waitFor({ state: 'attached' });
-  await escolher(seletor, { index: 1 });
+  const parque = seletor.getByRole('option', { name: /ol+hos d['’]água/i, includeHidden: true }).first();
+  await parque.waitFor({ state: 'attached' });
+  await escolher(seletor, { label: await parque.innerText() });
   const google = d.getByRole('link', { name: 'Google Maps' });
   const waze = d.getByRole('link', { name: 'Waze' });
   const destino = new URL(await google.getAttribute('href')).searchParams.get('destination');
@@ -249,8 +272,7 @@ async function navegarMapa(p) {
   assert.equal(new URL(await waze.getAttribute('href')).searchParams.get('ll'), destino);
 
   await p.context().grantPermissions(['geolocation'], { origin: new URL(config.url).origin });
-  const [latitude, longitude] = destino.split(',').map(Number);
-  await p.context().setGeolocation({ latitude: latitude + 0.003, longitude, accuracy: 15 });
+  await p.context().setGeolocation({ latitude: -15.741, longitude: -47.885, accuracy: 18 });
   const iniciar = d.locator('[data-trajeto-acao]');
   await clicar(iniciar);
   const instrucao = d.locator('[data-trajeto-instrucao][data-icon]:not([data-icon=""])');
@@ -267,8 +289,10 @@ async function paciente(p, gravar) {
   await gravar('Diário de sintomas', () => f.diario(p));
   await gravar('Adaptação do treino de hoje', async () => {
     const indicacao = p.locator('#orientacoesPersonalizadas');
-    await indicacao.getByText(f.exercicio + ' - Substituído por ' + alternativo, { exact: true }).waitFor();
-    await indicacao.scrollIntoViewIfNeeded();
+    const troca = indicacao.getByText(f.exercicio + ' - Substituído por ' + alternativo, { exact: true });
+    await troca.scrollIntoViewIfNeeded();
+    await pausa(1600);
+    await indicacao.getByText(suspenso + ' - Suspenso hoje', { exact: true }).scrollIntoViewIfNeeded();
     await pausa(1600);
     await clicar(p.locator('#homeBtnExercicios'));
     await p.locator('.patient-exercise-title').filter({ hasText: alternativo }).waitFor();
@@ -282,6 +306,7 @@ async function paciente(p, gravar) {
     await clicar(p.locator('#corrigirRegistroSalvar'));
     await p.locator('#corrigirRegistroDialog').waitFor({ state: 'hidden' });
     await p.locator('#authFlash').filter({ hasText: 'Registro corrigido' }).waitFor();
+    await p.locator('#orientacoesPersonalizadas [data-adaptacoes-diario]').waitFor({ state: 'detached' });
   });
 
   await clicar(p.locator('#homeBtnExercicios'));
