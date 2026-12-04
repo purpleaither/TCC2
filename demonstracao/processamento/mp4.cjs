@@ -30,12 +30,15 @@ function converter(origem, destino, resolucao, minimo, {
   if (recorte) filtros.push('crop=' + recorte);
   if (legenda) {
     const { width, height } = resolucao;
-    const area = height - 84;
+    const vertical = height > width;
+    const rodape = vertical ? 124 : 84;
+    const area = height - rodape;
     filtros.push(
       `scale=${width}:${area}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos`,
       `pad=${width}:${height}:(ow-iw)/2:(${area}-ih)/2:color=0x292520`,
-      'drawtext=font=DejaVu Sans:textfile=' + legenda + ':expansion=none:fontsize=30:fontcolor=0x302820' +
-        ':box=1:boxcolor=0xEFE2CE:boxborderw=13|24:x=(w-tw)/2:y=h-43-th/2',
+      `drawtext=font=DejaVu Sans:textfile=${legenda}:expansion=none:fontsize=${vertical ? 34 : 30}` +
+        ':fontcolor=0x302820:line_spacing=7:box=1:boxcolor=0xEFE2CE:boxborderw=13|24' +
+        `:x=(w-tw)/2:y=h-${rodape / 2}-th/2`,
     );
   } else {
     filtros.push('scale=' + resolucao.width + ':' + resolucao.height + ':flags=lanczos');

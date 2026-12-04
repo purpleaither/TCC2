@@ -6,7 +6,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { setTimeout: pausa } = require('node:timers/promises');
 
-process.env.DEMO_FORMATO = 'horizontal';
+process.env.DEMO_FORMATO ||= 'horizontal';
 process.env.DEMO_URL = 'http://127.0.0.1:8766/';
 const { chromium } = require('playwright');
 const config = require('../playwright.config.js');
@@ -73,13 +73,23 @@ const legendas = {
 
 async function criarLegenda(pasta, indice, texto) {
   const arquivo = path.join(pasta, indice + '.txt');
+  if (config.celular) {
+    const linhas = [''];
+    for (const palavra of texto.split(' ')) {
+      const ultima = linhas.at(-1);
+      const junta = ultima ? ultima + ' ' + palavra : palavra;
+      if (junta.length > 45) linhas.push(palavra);
+      else linhas[linhas.length - 1] = junta;
+    }
+    texto = linhas.join('\n');
+  }
   await writeFile(arquivo, texto);
   return arquivo;
 }
 
 async function escolher(campo, valor) {
   await campo.scrollIntoViewIfNeeded();
-  await campo.hover();
+  if (!config.celular) await campo.hover();
   await pausa(160);
   await campo.selectOption(valor);
   await pausa(440);
@@ -119,7 +129,7 @@ async function conta(browser, perfil) {
 async function profissional(p, gravar, inserirVideo) {
   await gravar('Painel e seleção do paciente', async () => {
     const paciente = p.locator('#pacienteProf');
-    await paciente.hover();
+    if (!config.celular) await paciente.hover();
     await pausa(250);
     await selecionar(p, '#pacienteProf', nome);
     await p.locator('#acoesPacienteProf').waitFor();
@@ -392,11 +402,17 @@ async function executar() {
   let browser;
   try {
     browser = await chromium.launch(config.launch);
-    const capa = await browser.newPage({ viewport: config.viewport, deviceScaleFactor: 1 });
-    await capa.setContent(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>
+    const capa = await browser.newPage(config.context);
+    await capa.setContent(`<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1"><style>
       *{box-sizing:border-box}body{margin:0;background:#f3f8f4;color:#003366;font:28px system-ui}
       main{width:1160px;margin:230px auto;padding:64px 72px;background:white;border-top:12px solid #006633}
       h1{font-size:76px;line-height:1.04;margin:20px 0 32px}p{margin:12px 0}.linha{color:#006633;font-weight:650}
+      @media(max-width:560px){
+        body{display:grid;min-height:100dvh;place-items:center;font-size:17px}
+        main{width:calc(100% - 48px);margin:0;padding:30px 22px;border-top-width:8px}
+        h1{font-size:42px;margin:16px 0 22px}
+      }
       </style><main><p class="linha">Demonstração da plataforma</p><h1>Autonomia em Movimento</h1>
       <p>Fisioterapeuta e paciente</p><p>Contas e dados fictícios</p></main></html>`);
     await registrar('Abertura', capa, () => pausa(2100), { pasta, clipes });

@@ -1,6 +1,12 @@
 name: Gravação demonstrativa do TCC II
 on:
   workflow_dispatch:
+    inputs:
+      formato:
+        description: Enquadramento da gravação
+        type: choice
+        options: [horizontal, celular]
+        default: horizontal
 
 permissions:
   contents: read
@@ -47,6 +53,7 @@ jobs:
           fi
       - name: Servir o commit e gravar os melhores momentos
         env:
+          DEMO_FORMATO: ${{ inputs.formato }}
           EXERCISEBANK_API_KEY: ${{ secrets.EXERCISEBANK_API_KEY }}
           EB_KEY: ${{ secrets.EB_KEY }}
         run: |
@@ -64,7 +71,7 @@ jobs:
       - name: Disponibilizar o MP4 consolidado
         uses: actions/upload-artifact@v4
         with:
-          name: autonomia-em-movimento-full-hd
+          name: ${{ inputs.formato == 'celular' && 'autonomia-em-movimento-celular' || 'autonomia-em-movimento-full-hd' }}
           path: demonstracao/saida/autonomia-em-movimento.mp4
           if-no-files-found: error
           compression-level: 0
